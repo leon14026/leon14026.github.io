@@ -157,11 +157,11 @@ One or two honest lessons.
 - [ ] Get a current resume PDF
 
 ### Phase 1: Scaffold and deploy
-- [ ] `npm create astro@latest` (minimal template, TypeScript strict)
-- [ ] Set `site` in `astro.config.mjs`, with no `base` (see §2)
-- [ ] Add `.github/workflows/deploy.yml` using `withastro/action` and `actions/deploy-pages`
+- [x] `npm create astro@latest` (minimal template, TypeScript strict)
+- [x] Set `site` in `astro.config.mjs`, with no `base` (see §2)
+- [x] Add `.github/workflows/deploy.yml` using `withastro/action` and `actions/deploy-pages`
 - [ ] Push to `main` and confirm the placeholder page is live at `https://leon14026.github.io/`
-- [ ] Add a content collection schema for `projects` that matches the template frontmatter
+- [x] Add a content collection schema for `projects` that matches the template frontmatter
 
 ### Phase 2: Layout and design
 - [ ] Base layout: header nav, footer with email, GitHub and LinkedIn
