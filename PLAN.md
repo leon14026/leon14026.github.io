@@ -168,7 +168,7 @@ One or two honest lessons.
 - [x] Home page: hero, featured projects grid, design teams, contact
 - [x] Projects page: card grid with category filter
 - [x] Project page layout: cover, meta sidebar (role, team, tools, links), body, video embed
-- [ ] Responsive check on phone width
+- [x] Responsive check on phone width
 - [x] Dark/light mode (nice to have)
 
 ### Phase 3: Content migration (the bulk of the work)
