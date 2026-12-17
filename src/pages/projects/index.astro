@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { categories } from '../../data/site';
+import { getProjects } from '../../lib/projects';
+
+const projects = await getProjects();
+// Only offer filters for categories that have at least one project.
+const used = categories.filter((c) => projects.some((p) => p.data.category === c.id));
+---
+
+<BaseLayout
+  title="Projects"
+  description="Hardware and design, engineering software, and data and ML projects."
+>
+  <section class="section">
+    <div class="container">
+      <h1>Projects</h1>
+      {
+        projects.length === 0 ? (
+          <p class="muted">Case studies are on their way.</p>
+        ) : (
+          <>
+            {used.length > 1 && (
+              <div class="filters" role="group" aria-label="Filter by category">
+                <button type="button" class="button" data-filter="all" aria-pressed="true">
+                  All
+                </button>
+                {used.map((c) => (
+                  <button type="button" class="button" data-filter={c.id} aria-pressed="false">
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <ul class="card-grid" id="project-grid">
+              {projects.map((p) => (
+                <ProjectCard project={p} headingLevel="h2" />
+              ))}
+            </ul>
+            <p class="muted" id="filter-status" aria-live="polite" />
+          </>
+        )
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Category filter. Without JavaScript every project is shown.
+  // The chosen category is kept in the URL (?category=software) so it can be linked.
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const cards = document.querySelectorAll<HTMLElement>('#project-grid > [data-category]');
+  const status = document.getElementById('filter-status');
+
+  function apply(filter: string, updateUrl: boolean) {
+    let shown = 0;
+    cards.forEach((card) => {
+      const match = filter === 'all' || card.dataset.category === filter;
+      card.hidden = !match;
+      if (match) shown++;
+    });
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+    if (status) status.textContent = `Showing ${shown} of ${cards.length} projects.`;
+    if (updateUrl) {
+      const url = new URL(location.href);
+      if (filter === 'all') url.searchParams.delete('category');
+      else url.searchParams.set('category', filter);
+      history.replaceState(null, '', url);
+    }
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => apply(b.dataset.filter ?? 'all', true)));
+
+  const fromUrl = new URLSearchParams(location.search).get('category');
+  if (fromUrl && [...buttons].some((b) => b.dataset.filter === fromUrl)) apply(fromUrl, false);
+</script>
+
+<style>
+  h1 {
+    margin-top: 0;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .filters .button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  #filter-status:empty {
+    display: none;
+  }
+  #filter-status {
+    font-size: 0.9rem;
+  }
+</style>

@@ -164,12 +164,12 @@ One or two honest lessons.
 - [x] Add a content collection schema for `projects` that matches the template frontmatter
 
 ### Phase 2: Layout and design
-- [ ] Base layout: header nav, footer with email, GitHub and LinkedIn
-- [ ] Home page: hero, featured projects grid, design teams, contact
-- [ ] Projects page: card grid with category filter
-- [ ] Project page layout: cover, meta sidebar (role, team, tools, links), body, video embed
+- [x] Base layout: header nav, footer with email, GitHub and LinkedIn
+- [x] Home page: hero, featured projects grid, design teams, contact
+- [x] Projects page: card grid with category filter
+- [x] Project page layout: cover, meta sidebar (role, team, tools, links), body, video embed
 - [ ] Responsive check on phone width
-- [ ] Dark/light mode (nice to have)
+- [x] Dark/light mode (nice to have)
 
 ### Phase 3: Content migration (the bulk of the work)
 - [ ] Export the original images from my CAD/FEA files (better quality than taking them from Google Sites)
