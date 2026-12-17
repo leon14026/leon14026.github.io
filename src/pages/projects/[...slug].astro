@@ -1,0 +1,205 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { categoryLabel, formatMonth, getProjects, youtubeId, type Project } from '../../lib/projects';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const { title, summary, category, role, team, date, tools, cover, repo, demo, video } = project.data;
+const { Content } = await render(project);
+const videoId = video ? youtubeId(video) : null;
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={title} description={summary}>
+  <article class="container project">
+    <p class="crumb">
+      <a href={`${base}projects/`}>← Projects</a>
+      <span aria-hidden="true">/</span>
+      <a href={`${base}projects/?category=${category}`}>{categoryLabel(category)}</a>
+    </p>
+    <header class="project-head">
+      <h1>{title}</h1>
+      <p class="summary">{summary}</p>
+    </header>
+
+    <Image
+      src={cover}
+      alt={`${title}: cover image`}
+      widths={[640, 960, 1280, 1600]}
+      sizes="(max-width: 72rem) 100vw, 72rem"
+      class="cover"
+      loading="eager"
+    />
+
+    <div class="project-grid">
+      <aside class="meta" aria-label="Project details">
+        <dl>
+          <div>
+            <dt>Role</dt>
+            <dd>{role}</dd>
+          </div>
+          <div>
+            <dt>Team</dt>
+            <dd>{team}</dd>
+          </div>
+          <div>
+            <dt>Finished</dt>
+            <dd><time datetime={date}>{formatMonth(date)}</time></dd>
+          </div>
+          {
+            tools.length > 0 && (
+              <div>
+                <dt>Tools</dt>
+                <dd>
+                  <ul class="tools">
+                    {tools.map((t) => (
+                      <li class="tag">{t}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+        {
+          (repo || demo || (video && !videoId)) && (
+            <p class="links">
+              {demo && <a class="button primary" href={demo}>Live demo</a>}
+              {repo && <a class="button" href={repo}>Source code</a>}
+              {video && !videoId && <a class="button" href={video}>Watch the video</a>}
+            </p>
+          )
+        }
+      </aside>
+
+      <div class="body">
+        {
+          videoId && (
+            <div class="video">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+                title={`${title}: video`}
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen
+              />
+            </div>
+          )
+        }
+        <div class="prose">
+          <Content />
+        </div>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .project {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+  }
+  .crumb {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .project-head h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+  }
+  .summary {
+    margin: 0 0 1.5rem;
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 44rem;
+  }
+  .cover {
+    width: 100%;
+    max-height: 32rem;
+    object-fit: cover;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .project-grid {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: 2.5rem;
+    margin-top: 2rem;
+    align-items: start;
+  }
+  .meta {
+    position: sticky;
+    top: 1.5rem;
+    padding: 1.1rem 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .meta dl {
+    margin: 0;
+    display: grid;
+    gap: 0.9rem;
+  }
+  .meta dt {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .meta dd {
+    margin: 0.15rem 0 0;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0;
+  }
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+  }
+  .links .button {
+    justify-content: center;
+  }
+  .video {
+    aspect-ratio: 16 / 9;
+    margin-bottom: 1.5rem;
+  }
+  .video iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: var(--radius);
+  }
+  .body > .prose > :global(:first-child) {
+    margin-top: 0;
+  }
+  @media (max-width: 800px) {
+    .project-grid {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    .meta {
+      position: static;
+    }
+  }
+</style>

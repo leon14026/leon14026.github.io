@@ -1,0 +1,195 @@
+---
+import '../styles/global.css';
+import { site, nav, contact } from '../data/site';
+
+interface Props {
+  /** Page title. The site name is added after it. Leave out on the home page. */
+  title?: string;
+  description?: string;
+}
+
+const { title, description = site.description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const pageTitle = title ? `${title} | ${site.name}` : site.name;
+const path = Astro.url.pathname;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <!-- Apply a saved light/dark choice before the page paints, to avoid a flash. -->
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href={base}>{site.name}</a>
+        <nav aria-label="Main">
+          <ul>
+            {
+              nav.map((item) => {
+                const href = `${base}${item.href}`;
+                return (
+                  <li>
+                    <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })
+            }
+            <li>
+              <button
+                class="theme-toggle"
+                type="button"
+                aria-label="Switch between light and dark mode"
+                title="Switch between light and dark mode"
+              >
+                <span class="icon-sun" aria-hidden="true">☀</span>
+                <span class="icon-moon" aria-hidden="true">☾</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>© {year} {site.name}</p>
+        <ul class="footer-links">
+          {contact.email && <li><a href={`mailto:${contact.email}`}>Email</a></li>}
+          {contact.github && <li><a href={contact.github} rel="me">GitHub</a></li>}
+          {contact.linkedin && <li><a href={contact.linkedin} rel="me">LinkedIn</a></li>}
+        </ul>
+      </div>
+    </footer>
+
+    <script>
+      // Light/dark toggle. The choice is saved, otherwise the system setting is used.
+      const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
+      const root = document.documentElement;
+      const current = () =>
+        root.dataset.theme ??
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      button?.addEventListener('click', () => {
+        const next = current() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
+      });
+    </script>
+
+    <style>
+      .site-header {
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 4rem;
+        flex-wrap: wrap;
+      }
+      .brand {
+        font-weight: 700;
+        color: var(--text);
+        text-decoration: none;
+      }
+      nav ul {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      nav a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav a:hover,
+      nav a[aria-current='page'] {
+        color: var(--text);
+      }
+      nav a[aria-current='page'] {
+        font-weight: 600;
+      }
+      .theme-toggle {
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text);
+        font-size: 1.05rem;
+        cursor: pointer;
+      }
+      /* Show the sun in dark mode (click for light) and the moon in light mode. */
+      .icon-sun {
+        display: none;
+      }
+      :global(:root[data-theme='dark']) .icon-sun {
+        display: inline;
+      }
+      :global(:root[data-theme='dark']) .icon-moon {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :global(:root:not([data-theme='light'])) .icon-sun {
+          display: inline;
+        }
+        :global(:root:not([data-theme='light'])) .icon-moon {
+          display: none;
+        }
+      }
+      .site-footer {
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.5rem;
+        padding-top: 1.25rem;
+        padding-bottom: 1.25rem;
+      }
+      .footer-inner p {
+        margin: 0;
+      }
+      .footer-links {
+        display: flex;
+        gap: 1.25rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+  </body>
+</html>
