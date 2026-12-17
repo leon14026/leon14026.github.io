@@ -31,16 +31,15 @@ The site should show one thing that sets me apart: **I'm a mechanical engineer w
 | Video | YouTube embeds (no video files in the repo) | Keeps the repo small |
 | Images | Compressed WebP/JPG in `src/assets/`, using Astro's `<Image>` | Fast page loads |
 
-**Base path:** this repo is named `portfolio`, so the site will live at `https://leon14026.github.io/portfolio/`. That means `astro.config.mjs` needs:
+**URL (decided):** this repo is named `leon14026.github.io`, so GitHub serves it as my main site at **`https://leon14026.github.io/`**, with no subfolder. There will never be a custom domain. `astro.config.mjs` only needs:
 
 ```js
 export default defineConfig({
   site: 'https://leon14026.github.io',
-  base: '/portfolio',
 });
 ```
 
-**No custom domain, ever (decided).** The site stays on `github.io`. The only way to get a shorter URL is renaming this repo to `leon14026.github.io`, which serves the site at the top level (`https://leon14026.github.io/`). If that ever happens, delete the `base` line. Every internal link must use `import.meta.env.BASE_URL` so the rename doesn't break anything.
+**Do not add a `base` option.** It would push every page into a subfolder and break the links. Building internal links with `import.meta.env.BASE_URL` is still good practice (it equals `/` here).
 
 ---
 
@@ -151,7 +150,7 @@ One or two honest lessons.
 
 ### Phase 0: Decisions (me, before building much)
 - [x] Domain: no custom domain, stays on `github.io`
-- [ ] URL: keep `leon14026.github.io/portfolio/`, or rename the repo to `leon14026.github.io` for the shorter `leon14026.github.io/`?
+- [x] URL: repo renamed to `leon14026.github.io`, so the site is served at `https://leon14026.github.io/`
 - [ ] Transcript: keep a public page, or just list CGPA and Dean's List?
 - [ ] BP tree (ESP32 blood pressure device): make the repo public and feature it?
 - [ ] Visual direction: pick 2–3 portfolio sites I like as references
@@ -159,9 +158,9 @@ One or two honest lessons.
 
 ### Phase 1: Scaffold and deploy
 - [ ] `npm create astro@latest` (minimal template, TypeScript strict)
-- [ ] Set `site` and `base` in `astro.config.mjs` (see §2)
+- [ ] Set `site` in `astro.config.mjs`, with no `base` (see §2)
 - [ ] Add `.github/workflows/deploy.yml` using `withastro/action` and `actions/deploy-pages`
-- [ ] Push to `main` and confirm the placeholder page is live at `https://leon14026.github.io/portfolio/`
+- [ ] Push to `main` and confirm the placeholder page is live at `https://leon14026.github.io/`
 - [ ] Add a content collection schema for `projects` that matches the template frontmatter
 
 ### Phase 2: Layout and design
