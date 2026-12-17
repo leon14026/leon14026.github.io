@@ -160,7 +160,7 @@ One or two honest lessons.
 - [x] `npm create astro@latest` (minimal template, TypeScript strict)
 - [x] Set `site` in `astro.config.mjs`, with no `base` (see §2)
 - [x] Add `.github/workflows/deploy.yml` using `withastro/action` and `actions/deploy-pages`
-- [ ] Push to `main` and confirm the placeholder page is live at `https://leon14026.github.io/`
+- [x] Push to `main` and confirm the placeholder page is live at `https://leon14026.github.io/`
 - [x] Add a content collection schema for `projects` that matches the template frontmatter
 
 ### Phase 2: Layout and design
