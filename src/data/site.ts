@@ -9,12 +9,10 @@ export const site = {
   shortName: 'Leon',
   // Default page description (search results, link previews).
   description:
-    'Portfolio of Tahseen Shaan Leon, a mechanical engineer who builds his own engineering tools.',
-  // TODO(Leon): confirm or rewrite the intro. It is taken from the
-  // positioning in PLAN.md §1.
+    'Portfolio of Tahseen Shaan Leon, a University of Toronto Mechanical Engineering student who designs and validates hardware and builds his own engineering tools.',
   intro: [
-    "I'm a mechanical engineer who builds my own engineering tools.",
-    'Alongside hardware and design-team work, I write CAD software, FEA and optimization code, and drawing generators.',
+    'Mechanical Engineering student at the University of Toronto (Solid Mechanics & Design, Bioengineering), on a 12-month PEY co-op in Operational Excellence at FGF Brands.',
+    'I design and validate hardware, from rover arms to rehabilitation devices, and I build the software tools I use to do it: CAD software, FEA and optimization code, and drawing generators.',
   ],
 };
 
@@ -24,10 +22,8 @@ export const site = {
  */
 export const contact = {
   github: 'https://github.com/leon14026',
-  // TODO(Leon): add the email address you want public on the site.
-  email: '',
-  // TODO(Leon): add your LinkedIn profile URL.
-  linkedin: '',
+  email: 'ts.leon@mail.utoronto.ca',
+  linkedin: 'https://www.linkedin.com/in/leonuoft/',
 };
 
 /** Header navigation. Add About and Resume here once those pages exist (Phase 3). */
@@ -45,14 +41,29 @@ export const categories = [
 export type CategoryId = (typeof categories)[number]['id'];
 
 /**
- * Design teams for the home page. Names come from PLAN.md §6 (Phase 3).
+ * Design teams for the home page, most recent first. Roles come from the
+ * August 2026 resume and the resume info bank.
  * `role` is optional: leave it out and only the team name is shown.
  */
-// TODO(Leon): add your role on each team (and fix any team name).
 export const designTeams: { name: string; role?: string }[] = [
-  { name: 'CUBE' },
-  { name: 'RSX' },
-  { name: 'NeuroTechUofT' },
-  { name: 'UTBiome / TNBC' },
-  { name: 'BAJA SAE' },
+  {
+    name: 'UTBiome',
+    role: 'Design Team Lead, True North Biomedical Competition 2027. Previously mechanical design and UX, ACL rehabilitation knee sleeve',
+  },
+  {
+    name: 'CUBE',
+    role: 'Conference Director, Club for Undergraduate Biomedical Engineering',
+  },
+  {
+    name: 'NeuroTechUofT',
+    role: 'Hardware Designer, post-stroke rehabilitation exoskeleton',
+  },
+  {
+    name: 'RSX',
+    role: 'Manufacturing Validation Designer, rover arm (Robotics for Space eXploration). Previously Jr. Lead, Marketing & Events',
+  },
+  {
+    name: 'UofT Baja Racing',
+    role: 'Drivetrain sub-team design member',
+  },
 ];

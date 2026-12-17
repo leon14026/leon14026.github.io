@@ -15,13 +15,21 @@ const href = `${import.meta.env.BASE_URL}projects/${project.id}/`;
 
 <li class="card" data-category={category}>
   <a href={href} class="card-link">
-    <Image
-      src={cover}
-      alt=""
-      widths={[400, 640, 900]}
-      sizes="(max-width: 640px) 100vw, 400px"
-      class="card-cover"
-    />
+    {
+      cover ? (
+        <Image
+          src={cover}
+          alt=""
+          widths={[400, 640, 900]}
+          sizes="(max-width: 640px) 100vw, 400px"
+          class="card-cover"
+        />
+      ) : (
+        <div class="card-cover card-cover-empty" aria-hidden="true">
+          <span>{categoryLabel(category)}</span>
+        </div>
+      )
+    }
     <div class="card-body">
       <p class="card-meta">
         <span>{categoryLabel(category)}</span>
@@ -70,6 +78,14 @@ const href = `${import.meta.env.BASE_URL}projects/${project.id}/`;
     aspect-ratio: 16 / 10;
     object-fit: cover;
     background: var(--border);
+  }
+  .card-cover-empty {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .card-body {
     padding: 1rem 1.1rem 1.2rem;

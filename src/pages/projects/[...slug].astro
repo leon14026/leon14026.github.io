@@ -32,14 +32,18 @@ const base = import.meta.env.BASE_URL;
       <p class="summary">{summary}</p>
     </header>
 
-    <Image
-      src={cover}
-      alt={`${title}: cover image`}
-      widths={[640, 960, 1280, 1600]}
-      sizes="(max-width: 72rem) 100vw, 72rem"
-      class="cover"
-      loading="eager"
-    />
+    {
+      cover && (
+        <Image
+          src={cover}
+          alt={`${title}: cover image`}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(max-width: 72rem) 100vw, 72rem"
+          class="cover"
+          loading="eager"
+        />
+      )
+    }
 
     <div class="project-grid">
       <aside class="meta" aria-label="Project details">
