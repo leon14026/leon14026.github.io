@@ -40,7 +40,7 @@ export default defineConfig({
 });
 ```
 
-If I later add a custom domain (or rename the repo to `leon14026.github.io`), remove `base` and update `site`. Every internal link must use `import.meta.env.BASE_URL` so this switch doesn't break anything.
+**No custom domain, ever (decided).** The site stays on `github.io`. The only way to get a shorter URL is renaming this repo to `leon14026.github.io`, which serves the site at the top level (`https://leon14026.github.io/`). If that ever happens, delete the `base` line. Every internal link must use `import.meta.env.BASE_URL` so the rename doesn't break anything.
 
 ---
 
@@ -150,7 +150,8 @@ One or two honest lessons.
 ## 6. Phases
 
 ### Phase 0: Decisions (me, before building much)
-- [ ] Domain: stay on `leon14026.github.io/portfolio`, or buy a custom domain?
+- [x] Domain: no custom domain, stays on `github.io`
+- [ ] URL: keep `leon14026.github.io/portfolio/`, or rename the repo to `leon14026.github.io` for the shorter `leon14026.github.io/`?
 - [ ] Transcript: keep a public page, or just list CGPA and Dean's List?
 - [ ] BP tree (ESP32 blood pressure device): make the repo public and feature it?
 - [ ] Visual direction: pick 2–3 portfolio sites I like as references
