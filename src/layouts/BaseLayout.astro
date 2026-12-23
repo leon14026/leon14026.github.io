@@ -6,25 +6,37 @@ interface Props {
   /** Page title. The site name is added after it. Leave out on the home page. */
   title?: string;
   description?: string;
+  /** Absolute path of a link-preview image. Defaults to /og.jpg. */
+  image?: string;
+  /** The home page puts the header on the orange hero. */
+  onMould?: boolean;
 }
 
-const { title, description = site.description } = Astro.props;
+const { title, description = site.description, image = '/og.jpg', onMould = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const pageTitle = title ? `${title} | ${site.name}` : site.name;
+const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, mechanical engineering portfolio`;
 const path = Astro.url.pathname;
+const canonical = new URL(path, Astro.site);
 const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta name="generator" content={Astro.generator} />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(path, Astro.site)} />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Apply a saved light/dark choice before the page paints, to avoid a flash. -->
     <script is:inline>
       try {
@@ -35,8 +47,8 @@ const year = new Date().getFullYear();
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="container header-inner">
+    <header class:list={['site-header', 'no-print', { 'on-mould': onMould }]}>
+      <div class="wrap header-inner">
         <a class="brand" href={base}>{site.name}</a>
         <nav aria-label="Main">
           <ul>
@@ -52,19 +64,15 @@ const year = new Date().getFullYear();
                 );
               })
             }
-            <li>
-              <button
-                class="theme-toggle"
-                type="button"
-                aria-label="Switch between light and dark mode"
-                title="Switch between light and dark mode"
-              >
-                <span class="icon-sun" aria-hidden="true">☀</span>
-                <span class="icon-moon" aria-hidden="true">☾</span>
-              </button>
-            </li>
+            <li><a href="#contact">Contact</a></li>
           </ul>
         </nav>
+        <button class="theme-toggle" type="button" aria-label="Switch between light and dark mode">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -72,14 +80,18 @@ const year = new Date().getFullYear();
       <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <p>© {year} {site.name}</p>
-        <ul class="footer-links">
-          {contact.email && <li><a href={`mailto:${contact.email}`}>Email</a></li>}
-          {contact.github && <li><a href={contact.github} rel="me">GitHub</a></li>}
-          {contact.linkedin && <li><a href={contact.linkedin} rel="me">LinkedIn</a></li>}
-        </ul>
+    <footer class="site-footer no-print" id="contact">
+      <div class="wrap footer-inner">
+        <h2>Get in touch</h2>
+        <div>
+          {contact.email && <p class="email"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>}
+          <ul>
+            {contact.linkedin && <li><a href={contact.linkedin} rel="me">LinkedIn</a></li>}
+            {contact.github && <li><a href={contact.github} rel="me">GitHub</a></li>}
+            <li><a href={`${base}resume.pdf`}>Resume (PDF)</a></li>
+          </ul>
+          <p class="quiet small">© {year} {site.name}, Toronto</p>
+        </div>
       </div>
     </footer>
 
@@ -101,94 +113,110 @@ const year = new Date().getFullYear();
 
     <style>
       .site-header {
-        border-bottom: 1px solid var(--border);
-        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+      }
+      .site-header.on-mould {
+        background: var(--mould);
+        border-bottom-color: transparent;
+        --ink: var(--on-mould);
+        color: var(--ink);
       }
       .header-inner {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        min-height: 4rem;
-        flex-wrap: wrap;
+        gap: 0.5rem 1.75rem;
+        min-height: 4.5rem;
+        padding-block: 0.9rem;
       }
       .brand {
-        font-weight: 700;
-        color: var(--text);
+        margin-right: auto;
+        color: var(--ink);
+        font-weight: 760;
+        font-stretch: 108%;
+        letter-spacing: -0.01em;
         text-decoration: none;
       }
       nav ul {
         display: flex;
-        align-items: center;
-        gap: 1.25rem;
-        list-style: none;
+        gap: 1.75rem;
         margin: 0;
         padding: 0;
+        list-style: none;
       }
       nav a {
-        color: var(--muted);
+        color: var(--ink);
         text-decoration: none;
       }
       nav a:hover,
       nav a[aria-current='page'] {
-        color: var(--text);
-      }
-      nav a[aria-current='page'] {
-        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.35em;
       }
       .theme-toggle {
         display: grid;
         place-items: center;
-        width: 2.25rem;
-        height: 2.25rem;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: transparent;
-        color: var(--text);
-        font-size: 1.05rem;
+        width: 2.75rem;
+        height: 2.75rem;
+        margin-right: -0.6rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
         cursor: pointer;
       }
-      /* Show the sun in dark mode (click for light) and the moon in light mode. */
-      .icon-sun {
-        display: none;
-      }
-      :global(:root[data-theme='dark']) .icon-sun {
-        display: inline;
-      }
-      :global(:root[data-theme='dark']) .icon-moon {
-        display: none;
-      }
-      @media (prefers-color-scheme: dark) {
-        :global(:root:not([data-theme='light'])) .icon-sun {
-          display: inline;
-        }
-        :global(:root:not([data-theme='light'])) .icon-moon {
-          display: none;
-        }
+      .on-mould a:focus-visible,
+      .on-mould button:focus-visible {
+        outline-color: var(--on-mould);
       }
       .site-footer {
-        border-top: 1px solid var(--border);
-        color: var(--muted);
-        font-size: 0.9rem;
+        margin-top: clamp(4rem, 9vw, 7rem);
+        border-top: 1px solid var(--line);
       }
       .footer-inner {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 1.5rem 2rem;
+        padding-block: clamp(2.5rem, 6vw, 4.5rem);
+      }
+      .email {
+        font-size: clamp(1.25rem, 3.2vw, 2.25rem);
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+      }
+      .footer-inner ul {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem 1.5rem;
-        padding-top: 1.25rem;
-        padding-bottom: 1.25rem;
-      }
-      .footer-inner p {
-        margin: 0;
-      }
-      .footer-links {
-        display: flex;
-        gap: 1.25rem;
-        list-style: none;
-        margin: 0;
+        gap: 0.5rem 1.75rem;
+        margin: 1.25rem 0 2.5rem;
         padding: 0;
+        list-style: none;
+      }
+      .small {
+        font-size: 0.9rem;
+      }
+      @media (max-width: 46rem) {
+        .header-inner {
+          flex-wrap: wrap;
+          padding-block: 0.75rem;
+        }
+        nav {
+          order: 3;
+          width: 100%;
+        }
+        nav ul {
+          justify-content: space-between;
+          gap: 0.75rem;
+        }
+        nav a {
+          display: block;
+          padding-block: 0.45rem;
+        }
+        .footer-inner {
+          grid-template-columns: 1fr;
+        }
       }
     </style>
   </body>

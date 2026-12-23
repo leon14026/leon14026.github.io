@@ -2,7 +2,7 @@
 
 Moving my portfolio from Google Sites (https://sites.google.com/view/tahseenshaanleon) to a site I fully control, hosted on GitHub Pages and deployed by GitHub Actions. The new site also brings in my GitHub projects.
 
-This file is the plan of record. Work through it phase by phase and tick boxes as they get done.
+This file is the plan of record. From December 23, 2026 the work is agile: ship a full version, review it live, then improve it as documents come in. Tick boxes as things get done.
 
 ---
 
@@ -46,11 +46,12 @@ export default defineConfig({
 ## 3. Site structure
 
 ```
-/                     Home: photo, 2–3 line intro, featured projects, design teams, contact
+/                     Home: interactive rover arm, selected work, software, every project, work and teams
 /projects             All projects, filterable by category
 /projects/<slug>      One case study per project
-/about                Longer bio, design teams and roles, certifications, skills
-/resume.pdf           Resume download
+/about                Bio, skills, awards, certifications
+/resume               Resume as a page
+/resume.pdf           The same resume, printed from /resume with `npm run resume:pdf`
 ```
 
 **Project categories** (shown in this order on the site):
@@ -105,7 +106,7 @@ export default defineConfig({
 
 ## 5. Case study template
 
-Each project is one Markdown file in `src/content/projects/<slug>.md`, about 200–400 words.
+Each project is one MDX file in `src/content/projects/<slug>.mdx`, about 200–400 words. The headings below are a guide, not a form: use headings that say something about the project. `src/content.config.ts` has the current list of fields.
 
 ```markdown
 ---
@@ -142,7 +143,7 @@ What came out of it. A photo or render of the final thing.
 One or two honest lessons.
 ```
 
-**Rule for whoever writes these: do not make up numbers, dates or outcomes.** If a detail isn't in the source page, the linked Drive document or the repo, leave a `TODO(Leon): ...` comment and list it in the PR description.
+**Rule for whoever writes these: do not make up numbers, dates or outcomes.** If a detail isn't in the source page, the linked Drive document or the repo, leave a `{/* TODO(Leon): ... */}` comment and list it in the PR description.
 
 ---
 
@@ -154,7 +155,7 @@ One or two honest lessons.
 - [ ] Transcript: keep a public page, or just list CGPA and Dean's List?
 - [ ] BP tree (ESP32 blood pressure device): make the repo public and feature it?
 - [ ] Visual direction: pick 2–3 portfolio sites I like as references
-- [ ] Get a current resume PDF
+- [ ] Get a current resume PDF (the site prints its own from the August 2026 resume for now)
 
 ### Phase 1: Scaffold and deploy
 - [x] `npm create astro@latest` (minimal template, TypeScript strict)
@@ -173,10 +174,12 @@ One or two honest lessons.
 
 ### Phase 3: Content migration (the bulk of the work)
 - [ ] Export the original images from my CAD/FEA files (better quality than taking them from Google Sites)
-- [ ] Write the hardware case studies, starting with RSX Arm, CNC Router and the exoskeletons
-- [ ] Write the software case studies from each repo's README and code
-- [ ] About page: bio, design teams and roles (CUBE, RSX, NeuroTech, UTBiome/TNBC, BAJA), certifications
-- [ ] Add the resume PDF to `public/`
+- [x] Write the first version of every hardware case study
+- [x] Write the software and data case studies from each repo's README and code
+- [x] About page: bio, skills, awards, certifications
+- [x] Add the resume PDF to `public/` (no phone number, because the repo is public)
+- [ ] Clear the `TODO(Leon)` notes in the case studies as the documents arrive
+- [ ] Give Quantum-FEA a case study when it has results (one line on /projects/ for now)
 
 ### Phase 4: GitHub profile cleanup (do alongside Phase 3)
 - [ ] Profile: photo, bio, location, link to the new site
@@ -187,8 +190,8 @@ One or two honest lessons.
 - [ ] Archive or make private the repos listed under "Not featured"
 
 ### Phase 5: Launch
-- [ ] SEO basics: page titles, meta descriptions, Open Graph image, `sitemap.xml`
-- [ ] Every image has alt text
+- [x] SEO basics: page titles, meta descriptions, Open Graph image, `sitemap.xml`, `robots.txt`
+- [x] Every image has alt text
 - [ ] Lighthouse check (aim for 90+ on performance and accessibility)
 - [ ] Update the links on my resume, LinkedIn and GitHub
 - [ ] Put a "moved to …" note on the Google Site, or take it down
@@ -203,7 +206,7 @@ One or two honest lessons.
 - Ask for missing dates; don't fill them in.
 - If something fails (a fetch, a deploy), find out why before retrying.
 - No video files and no images over 500 KB in the repo.
-- One PR per phase (or per few case studies), so each review stays small.
+- Small follow-up PRs, one per project or batch of documents. Claude may merge PRs in this repo as needed.
 
 ---
 

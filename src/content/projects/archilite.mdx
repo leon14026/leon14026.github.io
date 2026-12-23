@@ -1,0 +1,38 @@
+---
+title: "ArchiLite"
+category: software
+summary: "Light 2D drafting in the browser, with exact snaps, real units and DXF in and out."
+stage: "Live"
+role: "Product design, requirements and testing"
+team: "Solo, with AI coding agents writing most of the code"
+start: 2026-11
+date: 2026-12
+tools: [TypeScript, Canvas 2D, DXF, Pyodide]
+cover: ./images/archilite/editor.jpg
+coverAlt: "ArchiLite showing a rounded plate with four corner holes and a centre slot, with drawing tools down the left side."
+coverCaption: "A plate with four holes and a slot."
+coverFit: whole
+demo: https://leon14026.github.io/2D-CAD/
+repo: https://github.com/leon14026/2D-CAD
+---
+
+Most 2D CAD is either a large install or a sketch tool that can’t be trusted with a dimension. ArchiLite is meant for the space between: open a page, draw a plate, send a DXF.
+
+## What it does
+
+- Draws lines, arcs, polylines, text and hatches, with typed coordinates and snaps to exact points.
+- Opens DXF, and exports DXF, SVG, PDF and PNG.
+- Has blocks, paper sheets, and constraints that solve again after every edit.
+- Runs scripts in JavaScript or Python.
+
+Drawings stay on your computer. It does not open DWG yet.
+
+## Two rules it is built to
+
+**It has to run on a plain laptop.** Everything is drawn without a graphics card. The target is 20,000 objects at 30 frames a second or better with the GPU turned off, and the browser tests run that way.
+
+**It has to be right.** Dimensions are read from the geometry itself. Exported files and hatch areas are checked against a separate Python program that knows nothing about ArchiLite’s own code.
+
+## Who wrote it
+
+I set the requirements, chose the order of work and tested it. AI coding agents wrote most of the code. The roadmap lists each phase with the tests it has to pass.

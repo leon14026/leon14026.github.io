@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leon14026.github.io/sitemap-index.xml

@@ -2,37 +2,44 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM, e.g. 2024-11');
+
 /**
- * Project case studies, one Markdown file per project in
- * `src/content/projects/<slug>.md`. The fields match the case study
+ * Project case studies, one MDX (or Markdown) file per project in
+ * `src/content/projects/<slug>.mdx`. The fields match the case study
  * template in PLAN.md §5.
  */
 const projects = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/projects' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
       // Order on the site: hardware, software, data (PLAN.md §3).
       category: z.enum(['hardware', 'software', 'data']),
-      // One sentence for the card on the projects grid.
+      // One sentence for the projects page and link previews.
       summary: z.string(),
+      // How far it got, in a word or two: "Built", "Prototype", "Design study", "Live".
+      stage: z.string(),
       role: z.string(),
       team: z.string(),
-      // Month the project was finished, written as YYYY-MM (e.g. 2024-11).
-      // Kept as a string so YAML doesn't turn it into a full date.
-      date: z
-        .string()
-        .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM, e.g. 2024-11'),
+      // Months as YYYY-MM strings, so YAML doesn't turn them into full dates.
+      // `date` is the month it finished (or started, when `ongoing`).
+      start: month.optional(),
+      date: month,
+      ongoing: z.boolean().default(false),
       tools: z.array(z.string()).default([]),
-      // Relative path to an image in src/assets or next to the file.
-      // Optional: without one, the card shows a plain placeholder and the
-      // case study page starts with the video (if any) instead.
+      // Relative path, e.g. ./images/<slug>/<name>.jpg
       cover: image().optional(),
+      coverAlt: z.string().optional(),
+      coverCaption: z.string().optional(),
+      // 'fill' crops the picture to the frame (photos).
+      // 'fit' shows all of it on a white ground (CAD, drawings, plots).
+      // 'whole' shows all of a screenshot at its own shape.
+      coverFit: z.enum(['fill', 'fit', 'whole']).default('fill'),
       // Optional links. Empty values in the frontmatter are allowed.
       repo: z.url().nullish(),
       demo: z.url().nullish(),
       video: z.url().nullish(),
-      featured: z.boolean().default(false),
     }),
 });
 

@@ -1,0 +1,48 @@
+---
+title: "Rover arm for RSX"
+category: hardware
+summary: "New gripper fingers, actuator drafts and tested composite parts for the robotic arm on UofT’s Mars rover."
+stage: "Built"
+role: "Manufacturing Validation Designer: gripper fingers, parts for manufacture, testing"
+team: "RSX, Robotics for Space eXploration, University of Toronto"
+start: 2024-01
+date: 2026-04
+tools: [Fusion 360, SOLIDWORKS, 3D printing, Forged carbon, Strain gauges, Arduino]
+cover: ./images/rover-arm/gripper.jpg
+coverAlt: "Close-up of a grey and black robotic gripper holding a USB stick, with a teammate's hands steadying it."
+coverCaption: "The gripper with the USB fingers fitted, holding a USB stick."
+---
+
+RSX builds a rover for the University Rover Challenge and the Canadian International Rover Challenge. The arm has to do jobs a person would do by hand, and one of them is small and fussy: hold a USB stick firmly enough to push it into a port.
+
+## The USB fingers
+
+A gripper made for lifting is a poor tool for a USB stick. I modelled a finger attachment for that one task.
+
+<Figures>
+  <Figure name="rover-arm/usb-finger-cad" alt="CAD model of a gripper finger with a stepped back and two bolt holes in its base." caption="The finger attachment in Fusion 360." />
+  <Figure name="rover-arm/arm-cad" alt="CAD model of the full rover arm standing upright, with its gripper reaching left." caption="Where it goes: the full arm assembly." />
+</Figures>
+
+I also drafted new linear actuators for the arm.
+
+## Parts that are faster to make and harder to break
+
+Many of the arm’s parts are carbon fibre or 3D printed. I redesigned components to suit those processes. That raised durability by 25% and cut prototyping from about two weeks to three days.
+
+Many of the composite parts are pressed from chopped fibre in moulds. That is its own project: [how the forged carbon parts are made and tested](/projects/forged-carbon/).
+
+## Checking the simulation against real parts
+
+A stress simulation of a composite part is only as good as the material data behind it. I set up a workflow with strain gauges and an Arduino-based data acquisition system, checking the raw signal with a multimeter before automating it. Using that data brought simulation results about 30% closer to the loads where parts really failed.
+
+## Teaching it
+
+I trained five new recruits on build and inspection, taught Fusion 360, and supervised a group of them designing a carriage that holds the rover’s drill bits.
+
+<Figure name="rover-arm/drill-carriage" alt="CAD model of a curved carriage holding a row of hexagonal drill-bit sockets with an arm that swings between them." caption="The drill-bit carriage the recruits designed." size="wide" />
+
+<Figure name="rover-arm/rover" alt="The rover on dead grass, seen from the side, with its mast, orange cabling and black wheels." caption="The rover outdoors." size="small" />
+
+{/* TODO(Leon): what the 25% durability figure was measured on, and which parts you redesigned. */}
+{/* TODO(Leon): add a "What I'd change" section. */}

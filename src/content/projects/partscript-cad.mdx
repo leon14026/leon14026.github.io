@@ -1,0 +1,44 @@
+---
+title: "Partscript CAD"
+category: software
+summary: "Mechanical CAD written as code, in a browser tab: joints, collision checks, stress analysis, drawings and STEP export."
+stage: "Live"
+role: "Product design, engineering requirements and testing"
+team: "Solo, with an AI coding agent writing most of the code"
+start: 2026-11
+date: 2026-12
+ongoing: true
+tools: [OpenSCAD language, WebAssembly CAD kernels, WebGL, TypeScript]
+cover: ./images/partscript-cad/swivel-arm.jpg
+coverAlt: "Partscript in a browser: code on the left, a coloured swivel arm model on the right with sliders for each joint."
+coverCaption: "A swivel arm. The code is on the left, and each joint gets a slider on the right."
+coverFit: whole
+demo: https://leon14026.github.io/partscript-cad/
+repo: https://github.com/leon14026/partscript-cad
+---
+
+OpenSCAD is a good way to design parts by writing them down, but it stops at the part. It exports a mesh, has no idea that two parts are joined, and can’t make a drawing for a machine shop. Partscript starts from the same language and goes on to the things a mechanical design needs next.
+
+Nothing is installed and nothing is uploaded. The CAD engines run inside the page.
+
+## Parts that move
+
+A few extra commands join parts with hinges and sliders. Each joint gets a slider in the preview, so you can move the machine you just wrote. Linkages that close on themselves work too.
+
+<Figure name="partscript-cad/crank-rocker" alt="Partscript showing a four-bar linkage: a red crank, a green coupler and a teal rocker on a grey plate." caption="A crank-rocker linkage, one of the built-in examples." size="wide" />
+
+Parts that run into each other turn red. **Check motion** runs a joint through its whole travel and lists the angles where a collision starts and ends.
+
+## Drawings and STEP
+
+It exports STEP with real curves, one named component per part, so the model opens properly in other CAD programs. It also makes dimensioned sheets as PDF, DXF or SVG, with hole callouts, section views and a parts list.
+
+<Figure name="partscript-cad/drawing" alt="An assembly drawing with four numbered balloons, a parts list and a title block." caption="The assembly sheet it made for the swivel arm above." />
+
+## How far to trust the stress analysis
+
+You can fix some faces, load others and see how a part bends. The solver is linear and handles one solid part at a time. It is checked against hand formulas and CalculiX, an established open-source solver. It never tells you a part is safe, because that depends on things it can’t see.
+
+## Who wrote it
+
+I decide what it should do, set the engineering requirements and test it. Claude, an AI coding agent, writes most of the code. The plan and the history are public in the repository.

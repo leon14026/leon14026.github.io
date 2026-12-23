@@ -1,0 +1,148 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+
+<section class="hero">
+  <div class="wrap words">
+    <h1>I design rover arms, rehab devices and my own CAD tools.</h1>
+    <p class="lead">
+      I’m Leon, a mechanical engineering student at the University of Toronto, on a 12-month co-op in
+      Operational Excellence at FGF Brands.
+    </p>
+    <p class="actions">
+      <a class="button solid" href="#work">See the work</a>
+      <button class="button" type="button" id="plug" hidden>Plug in the USB</button>
+    </p>
+    <p class="status" id="plug-status" role="status"></p>
+  </div>
+  <canvas
+    id="arm"
+    role="img"
+    aria-label="Drawing of a two-link rover arm with forged carbon links. Its gripper holds a USB stick beside a box with a USB port."
+  ></canvas>
+</section>
+
+<template id="plugged-text">
+  Plugged in. The arm I worked on does this with fingers designed for the job.{' '}
+  <a href={`${base}projects/rover-arm/`}>See the rover arm</a>
+</template>
+
+<script>
+  import { mountArm } from '../scripts/arm';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('#arm');
+  const button = document.querySelector<HTMLButtonElement>('#plug');
+  const status = document.querySelector<HTMLElement>('#plug-status');
+  const text = document.querySelector<HTMLTemplateElement>('#plugged-text');
+  if (canvas && button && status && text) {
+    const hint = matchMedia('(hover: hover)').matches
+      ? 'Or steer the arm yourself with the mouse.'
+      : 'Or drag the arm yourself.';
+    let plugged = false;
+    const arm = mountArm(canvas, (now) => {
+      plugged = now;
+      button.textContent = now ? 'Unplug it' : 'Plug in the USB';
+      if (now) status.replaceChildren(text.content.cloneNode(true));
+      else status.textContent = hint;
+    });
+    if (arm) {
+      button.hidden = false;
+      status.textContent = hint;
+      button.addEventListener('click', () => (plugged ? arm.unplug() : arm.plugIn()));
+    }
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    background: var(--mould);
+    color: var(--on-mould);
+    --ink: var(--on-mould);
+    --ground: var(--mould);
+    overflow: hidden;
+  }
+  .words {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: min(43rem, 82vh);
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 7vw, 6rem);
+    pointer-events: none;
+  }
+  .words > * {
+    max-width: 44%;
+  }
+  .words > .lead {
+    max-width: min(40%, 33rem);
+  }
+  .words > .status {
+    max-width: min(40%, 33rem);
+  }
+  .words :global(a),
+  .words button {
+    pointer-events: auto;
+  }
+  h1 {
+    font-size: clamp(2.6rem, 5.3vw, 4.9rem);
+    font-stretch: 112%;
+    line-height: 0.98;
+    text-wrap: wrap;
+  }
+  .lead {
+    margin-top: 1.6rem;
+    font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  .status {
+    min-height: 3.2em;
+    margin-top: 1rem;
+    font-weight: 500;
+  }
+  .hero :global(.status a) {
+    color: inherit;
+  }
+  .hero :global(:focus-visible) {
+    outline-color: var(--on-mould);
+  }
+  canvas {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 57%;
+    height: 100%;
+    max-width: none;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  @media (max-width: 60rem) {
+    .words {
+      min-height: 0;
+      padding-bottom: 0;
+    }
+    .words > *,
+    .words > .lead,
+    .words > .status {
+      max-width: 36rem;
+    }
+    canvas {
+      position: static;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 9 / 6.9;
+      max-height: 34rem;
+      margin-top: -3.5rem;
+    }
+    .status {
+      min-height: 3.4em;
+    }
+  }
+</style>

@@ -5,9 +5,11 @@ export type Project = CollectionEntry<'projects'>;
 
 const categoryOrder = categories.map((c) => c.id) as CategoryId[];
 
-/** Newest first, by the YYYY-MM `date` field. */
+/** Ongoing work first, then newest first by the YYYY-MM `date` field. */
 function byDateDesc(a: Project, b: Project) {
-  return b.data.date.localeCompare(a.data.date);
+  return (
+    Number(b.data.ongoing) - Number(a.data.ongoing) || b.data.date.localeCompare(a.data.date)
+  );
 }
 
 /** All projects, grouped in category order and newest first within each. */
@@ -18,12 +20,6 @@ export async function getProjects(): Promise<Project[]> {
       categoryOrder.indexOf(a.data.category) - categoryOrder.indexOf(b.data.category) ||
       byDateDesc(a, b),
   );
-}
-
-/** Projects marked `featured: true`, newest first. */
-export async function getFeaturedProjects(): Promise<Project[]> {
-  const all = await getCollection('projects', (p) => p.data.featured);
-  return all.sort(byDateDesc);
 }
 
 export function categoryLabel(id: CategoryId): string {
@@ -38,6 +34,12 @@ export function formatMonth(yyyyMm: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   });
+}
+
+/** "Nov 2024", "Jan 2025 to Apr 2025" or "Nov 2026 to present". */
+export function formatWhen({ start, date, ongoing }: Project['data']): string {
+  if (ongoing) return `${formatMonth(start ?? date)} to present`;
+  return start && start !== date ? `${formatMonth(start)} to ${formatMonth(date)}` : formatMonth(date);
 }
 
 /**

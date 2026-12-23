@@ -1,192 +1,415 @@
 ---
-import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import { site, contact, designTeams } from '../data/site';
-import { getFeaturedProjects } from '../lib/projects';
+import Hero from '../components/Hero.astro';
+import Picture from '../components/Picture.astro';
+import { categories } from '../data/site';
+import { work, teams, leadership } from '../data/resume';
+import { formatWhen, getProjects, type Project } from '../lib/projects';
+import mould from '../content/projects/images/forged-carbon/mould-open.jpg';
+import packing from '../content/projects/images/forged-carbon/packing.jpg';
+import clamping from '../content/projects/images/forged-carbon/clamping.jpg';
+import result from '../content/projects/images/forged-carbon/result.jpg';
+import fourthAxis from '../content/projects/images/cnc-router/fourth-axis.jpg';
+import swivelArm from '../content/projects/images/partscript-cad/swivel-arm.jpg';
 
-const featured = await getFeaturedProjects();
 const base = import.meta.env.BASE_URL;
+const projects = await getProjects();
+const href = (id: string) => `${base}projects/${id}/`;
+const get = (id: string): Project => {
+  const p = projects.find((x) => x.id === id);
+  if (!p) throw new Error(`Home page: no project "${id}"`);
+  return p;
+};
 
-// Profile photo: put a file named profile.jpg, .jpeg, .png or .webp in
-// src/assets/ and it shows up in the hero. Until then, initials are shown.
-const photos = import.meta.glob<{ default: ImageMetadata }>(
-  '../assets/profile.{jpg,jpeg,png,webp}',
-  { eager: true },
-);
-const photo = Object.values(photos)[0]?.default;
-const initials = site.name
-  .split(' ')
-  .map((w) => w[0])
-  .join('')
-  .slice(0, 3);
+// Picked by hand, with a line written for this page.
+const selected = [
+  {
+    p: get('rover-arm'),
+    name: 'A rover arm that can plug in a USB stick',
+    line: 'New gripper fingers and stronger, faster-to-make parts for UofT’s Mars rover team, checked with strain gauges.',
+    ratio: '1 / 1',
+  },
+  {
+    p: get('hand-exoskeleton'),
+    name: 'A hand exoskeleton for stroke recovery',
+    line: 'Muscle signals from the forearm drive cables that close each finger. I modelled and printed the finger rings.',
+    ratio: '4 / 3',
+  },
+  {
+    p: get('knee-sleeve'),
+    name: 'A knee sleeve that measures ACL recovery',
+    line: 'Muscle and motion sensors built into a sleeve. Fifth of ten universities at the True North Biomedical Competition.',
+    ratio: '4 / 5',
+  },
+  {
+    p: get('cnc-router'),
+    name: 'A 4-axis CNC router for under $5,000',
+    line: 'Fully modelled in SOLIDWORKS, from the lead screws to a costed BOM of $4,890.79.',
+    ratio: '16 / 11',
+    image: fourthAxis,
+  },
+];
+
+const making = [
+  { src: mould, text: 'Model the mould, with a base that splits so the part comes out' },
+  { src: packing, text: 'Pack in chopped fibre and resin' },
+  { src: clamping, text: 'Clamp it for at least two days' },
+  { src: result, text: 'Open the mould' },
+];
+
+const software = [
+  { p: get('archilite'), line: '2D drafting in the browser: DXF in, DXF, SVG, PDF and PNG out.' },
+  { p: get('gazeprompter'), line: 'A teleprompter that puts your script where you are looking.' },
+  { p: get('echo'), line: 'Can machine learning beat the TSX? Trading daily, no. Trading weekly, it’s too early to say.' },
+];
+
+const experience = [...work, ...teams, ...leadership.slice(0, 1)];
 ---
 
-<BaseLayout>
-  <section class="hero">
-    <div class="container hero-inner">
+<BaseLayout onMould>
+  <Hero />
+
+  <section class="wrap selected" id="work" aria-labelledby="work-h">
+    <h2 id="work-h">Things I’ve helped design and make</h2>
+    <ul>
       {
-        photo ? (
-          <Image src={photo} alt={`Photo of ${site.name}`} width={240} height={240} class="hero-photo" />
-        ) : (
-          <div class="hero-photo hero-initials" aria-hidden="true">
-            {initials}
-          </div>
-        )
+        selected.map(({ p, name, line, ratio, image }) => (
+          <li>
+            <Picture project={p} ratio={ratio} image={image} sizes="(max-width: 46rem) 100vw, 45rem" />
+            <h3>
+              <a href={href(p.id)}>{name}</a>
+            </h3>
+            <p>{line}</p>
+          </li>
+        ))
       }
-      <div>
-        <h1>{site.name}</h1>
-        {site.intro.map((line) => <p class="hero-intro">{line}</p>)}
-        <p class="hero-actions">
-          <a class="button primary" href={`${base}projects/`}>See my projects</a>
-          {contact.github && <a class="button" href={contact.github}>GitHub</a>}
-        </p>
-      </div>
-    </div>
+    </ul>
   </section>
 
-  <section class="section" aria-labelledby="featured-heading">
-    <div class="container">
-      <div class="section-head">
-        <h2 id="featured-heading">Featured projects</h2>
-        <a href={`${base}projects/`}>All projects →</a>
-      </div>
-      {
-        featured.length > 0 ? (
-          <ul class="card-grid">
-            {featured.map((p) => (
-              <ProjectCard project={p} />
-            ))}
-          </ul>
-        ) : (
-          <p class="muted">Case studies are on their way.</p>
-        )
-      }
+  <section class="wrap making" aria-labelledby="making-h">
+    <div class="making-head">
+      <h2 id="making-h">How a forged carbon part gets made</h2>
+      <p>
+        Many of the rover arm’s parts are pressed in printed moulds. I modelled moulds, wrote the procedure and
+        worked out how to test what came out. <a href={href('forged-carbon')}>Read the process</a>
+      </p>
     </div>
+    <ol>
+      {
+        making.map(({ src, text }) => (
+          <li>
+            <Image src={src} alt="" widths={[300, src.width]} sizes="(max-width: 46rem) 50vw, 20rem" />
+            <p>{text}</p>
+          </li>
+        ))
+      }
+    </ol>
   </section>
 
-  <section class="section" aria-labelledby="teams-heading">
-    <div class="container">
-      <h2 id="teams-heading">Design teams</h2>
-      <ul class="teams">
+  <section class="bench" aria-labelledby="software-h">
+    <div class="wrap">
+      <h2 id="software-h">Then I started making the tools</h2>
+      <div class="lead-tool">
+        <a class="shot" href={href('partscript-cad')} tabindex="-1" aria-hidden="true">
+          <Image
+            src={swivelArm}
+            alt=""
+            widths={[600, 1000, 1500, 2000]}
+            sizes="(max-width: 60rem) 100vw, 52rem"
+          />
+        </a>
+        <div>
+          <h3><a href={href('partscript-cad')}>Partscript CAD</a></h3>
+          <p>
+            CAD you write as code, in a browser tab. Parts join up with hinges and sliders, collisions are
+            checked through the whole travel, and the result exports as STEP or a dimensioned drawing.
+          </p>
+          <p class="open">
+            <a class="button" href="https://leon14026.github.io/partscript-cad/">Open Partscript</a>
+          </p>
+        </div>
+      </div>
+      <ul class="tools">
         {
-          designTeams.map((t) => (
+          software.map(({ p, line }) => (
             <li>
-              <strong>{t.name}</strong>
-              {t.role && <span class="muted">{t.role}</span>}
+              <h3>
+                <a href={href(p.id)}>{p.data.title}</a>
+              </h3>
+              <p>{line}</p>
             </li>
           ))
         }
       </ul>
+      <p class="note">
+        I plan, test and direct these tools, and AI coding agents write most of the code. Each page says so.
+      </p>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="contact-heading">
-    <div class="container">
-      <h2 id="contact-heading">Contact</h2>
-      <p class="muted">Find me here:</p>
-      <p class="contact-links">
-        {contact.email && <a class="button" href={`mailto:${contact.email}`}>Email</a>}
-        {contact.linkedin && <a class="button" href={contact.linkedin}>LinkedIn</a>}
-        {contact.github && <a class="button" href={contact.github}>GitHub</a>}
-      </p>
+  <section class="wrap index" aria-labelledby="index-h">
+    <h2 id="index-h">Every project</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Project</th>
+          <th scope="col">Kind</th>
+          <th scope="col">Stage</th>
+          <th scope="col">When</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          projects.map((p) => (
+            <tr>
+              <th scope="row">
+                <a href={href(p.id)}>{p.data.title}</a>
+              </th>
+              <td>{categories.find((c) => c.id === p.data.category)?.short}</td>
+              <td>{p.data.stage}</td>
+              <td>{formatWhen(p.data)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="wrap experience" aria-labelledby="exp-h">
+    <div>
+      <h2 id="exp-h">Work and teams</h2>
+      <p class="quiet"><a href={`${base}resume/`}>Read the full resume</a></p>
     </div>
+    <ul>
+      {
+        experience.map((r) => (
+          <li>
+            <h3>{r.title}</h3>
+            <p>{r.org}</p>
+            <p class="quiet">{r.dates}</p>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: 4rem 0 3rem;
+  section.wrap {
+    padding-top: clamp(4rem, 9vw, 7.5rem);
   }
-  .hero-inner {
-    display: flex;
-    align-items: center;
-    gap: 2.5rem;
+  h3 a {
+    color: inherit;
   }
-  .hero-photo {
-    flex: none;
-    width: 10rem;
-    height: 10rem;
-    border-radius: 50%;
+
+  /* Selected work: two columns that don't line up, so no picture is forced to a shared shape. */
+  .selected ul {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 2rem;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .selected li:nth-child(1) {
+    grid-column: 1 / 8;
+  }
+  .selected li:nth-child(2) {
+    grid-column: 8 / 13;
+    margin-top: 9rem;
+  }
+  .selected li:nth-child(3) {
+    grid-column: 1 / 5;
+    margin-top: 4rem;
+  }
+  .selected li:nth-child(4) {
+    grid-column: 5 / 13;
+    margin-top: 4rem;
+  }
+  .selected h3 {
+    margin-top: 1rem;
+    font-size: clamp(1.25rem, 1.9vw, 1.6rem);
+  }
+  .selected p {
+    margin-top: 0.4rem;
+    max-width: 34rem;
+    color: var(--steel);
+  }
+
+  .making-head {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 1rem 2rem;
+    align-items: end;
+  }
+  .making-head p {
+    max-width: 36rem;
+  }
+  .making ol {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .making img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
   }
-  .hero-initials {
-    display: grid;
-    place-items: center;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    font-size: 2.5rem;
+  .making li p {
+    counter-increment: step;
+    padding: 0.8rem 1.5rem 0 0;
+    line-height: 1.4;
+  }
+  .making li p::before {
+    content: counter(step) '. ';
     font-weight: 700;
-    color: var(--muted);
   }
-  .hero h1 {
-    margin: 0 0 0.75rem;
-    font-size: clamp(2rem, 5vw, 3rem);
+
+  .bench {
+    margin-top: clamp(4rem, 9vw, 7.5rem);
+    padding-block: clamp(3.5rem, 7vw, 6rem);
+    background: var(--bench);
+    color: var(--on-bench);
+    --ink: var(--on-bench);
+    --ground: var(--bench);
+    --link: var(--bench-link);
   }
-  .hero-intro {
-    margin: 0 0 0.5rem;
-    font-size: 1.15rem;
-    color: var(--muted);
-    max-width: 40rem;
+  .lead-tool {
+    display: grid;
+    grid-template-columns: 8fr 4fr;
+    gap: 2.5rem;
+    align-items: end;
+    margin-top: 2.5rem;
   }
-  .hero-intro:first-of-type {
-    color: var(--text);
+  .lead-tool h3 {
+    font-size: 1.9rem;
   }
-  .hero-actions,
-  .contact-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin: 1.5rem 0 0;
+  .lead-tool p {
+    margin-top: 0.8rem;
+    color: var(--bench-steel);
   }
-  .contact-links {
+  .lead-tool .open {
+    margin-top: 1.5rem;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem 2.5rem;
+    margin: 3rem 0 0;
+    padding: 2rem 0 0;
+    border-top: 1px solid var(--bench-line);
+    list-style: none;
+  }
+  .tools p {
+    margin-top: 0.35rem;
+    color: var(--bench-steel);
+  }
+  .note {
+    margin-top: 2.5rem;
+    color: var(--bench-steel);
+    font-size: 0.95rem;
+  }
+
+  .index table {
+    width: 100%;
+    margin-top: 2rem;
+    border-collapse: collapse;
+  }
+  .index th,
+  .index td {
+    padding: 0.7rem 1rem 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: baseline;
+    font-weight: 400;
+  }
+  .index thead th {
+    border-bottom: 2px solid var(--ink);
+    color: var(--steel);
+    font-size: 0.95rem;
+  }
+  .index tbody th {
+    font-weight: 650;
+  }
+  .index td:last-child,
+  .index thead th:last-child {
+    padding-right: 0;
+    white-space: nowrap;
+  }
+
+  .experience {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 2rem;
+  }
+  .experience h2 + p {
     margin-top: 0.75rem;
   }
-  .section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-  }
-  .section-head h2 {
-    margin: 0;
-  }
-  .teams {
+  .experience ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-    gap: 0.75rem;
-    list-style: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem 2rem;
     margin: 0;
     padding: 0;
+    list-style: none;
   }
-  .teams li {
-    display: flex;
-    flex-direction: column;
-    padding: 0.85rem 1rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+  .experience li p {
+    line-height: 1.45;
   }
-  .teams .muted {
-    font-size: 0.9rem;
-  }
-  @media (max-width: 640px) {
-    .hero {
-      padding-top: 2.5rem;
-    }
-    .hero-inner {
-      flex-direction: column;
-      align-items: flex-start;
+
+  @media (max-width: 60rem) {
+    .lead-tool {
+      grid-template-columns: 1fr;
       gap: 1.5rem;
     }
-    .hero-photo {
-      width: 7rem;
-      height: 7rem;
+  }
+  @media (max-width: 46rem) {
+    .selected ul {
+      display: block;
     }
-    .hero-initials {
-      font-size: 1.75rem;
+    .selected li + li {
+      margin-top: 2.75rem !important;
+    }
+    .making-head,
+    .experience,
+    .experience ul,
+    .tools {
+      grid-template-columns: 1fr;
+    }
+    .making ol {
+      grid-template-columns: 1fr 1fr;
+      row-gap: 1.75rem;
+    }
+    .index thead {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .index tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0 1rem;
+      padding-block: 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .index tbody th,
+    .index td {
+      padding: 0;
+      border: 0;
+    }
+    .index tbody th {
+      grid-column: 1 / -1;
+    }
+    .index td {
+      color: var(--steel);
+      font-size: 0.95rem;
+    }
+    .index td:nth-child(2) {
+      display: none;
     }
   }
 </style>

@@ -1,0 +1,27 @@
+---
+/** A project's cover in a fixed frame, for the home and projects pages. */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { Project } from '../lib/projects';
+
+interface Props {
+  project: Project;
+  ratio?: string;
+  sizes?: string;
+  eager?: boolean;
+  /** Use this picture instead of the cover, cropped to fill. */
+  image?: ImageMetadata;
+}
+const { project, ratio = '4 / 3', sizes = '(max-width: 46rem) 100vw, 26rem', eager = false } = Astro.props;
+const cover = Astro.props.image ?? project.data.cover;
+const coverFit = Astro.props.image ? 'fill' : project.data.coverFit;
+const widths = cover ? [400, 700, 1000, 1400].filter((w) => w < cover.width).concat(cover.width) : [];
+---
+
+{
+  cover && (
+    <div class:list={['frame', coverFit]} style={`aspect-ratio:${ratio}`}>
+      <Image src={cover} alt="" widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} />
+    </div>
+  )
+}

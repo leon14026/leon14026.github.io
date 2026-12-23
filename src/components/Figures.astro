@@ -1,0 +1,41 @@
+---
+/** Lays out the <Figure>s inside it side by side. `steps` numbers them, for a real sequence. */
+interface Props {
+  steps?: boolean;
+}
+const { steps = false } = Astro.props;
+---
+
+<div class:list={['figures', { steps }]}><slot /></div>
+
+<style>
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1.5rem;
+    align-items: start;
+    margin-block: 2rem;
+  }
+  .figures :global(figure) {
+    margin: 0;
+  }
+  .figures :global(img) {
+    width: 100%;
+    max-width: 100%;
+  }
+  .steps {
+    counter-reset: step;
+  }
+  .steps :global(figure) {
+    counter-increment: step;
+  }
+  .steps :global(img) {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .steps :global(figcaption)::before {
+    content: counter(step) '. ';
+    color: var(--ink);
+    font-weight: 700;
+  }
+</style>

@@ -1,0 +1,38 @@
+---
+title: "Does diversifying Canadian ETFs pay?"
+category: data
+summary: "Six Canadian ETFs over five years: an equal split beat the average fund, but not the best one."
+stage: "Finished"
+role: "Analysis and write-up"
+team: "Solo"
+date: 2026-05
+tools: [R, quantmod, PerformanceAnalytics]
+cover: ./images/etf-analysis/returns.jpg
+coverAlt: "Line chart of cumulative returns for six ETFs and the equal-weight portfolio from 2021 to 2026."
+coverCaption: "Cumulative returns, January 2021 to April 2026. The yellow line is the equal-weight portfolio."
+coverFit: fit
+repo: https://github.com/leon14026/etf-analysis
+---
+
+“Diversify” is standard advice. I wanted to see what it was worth for a Canadian investor over one real stretch of time.
+
+I took six ETFs (Canadian, US and international equity, bonds, and two all-in-one funds), split a portfolio equally between them, rebalanced it every quarter, and compared it with holding each one alone.
+
+| Holding | Return per year | Volatility | Sharpe ratio | Worst drop |
+| --- | --- | --- | --- | --- |
+| Equal split of six | 11.1% | 10.3% | 0.69 | 17.6% |
+| XIC, Canadian equity | 16.3% | 13.0% | 0.92 | 16.2% |
+| VFV, US equity | 16.1% | 14.8% | 0.82 | 22.2% |
+| XBB, Canadian bonds | −0.5% | 6.5% | −0.62 | 17.5% |
+
+The Sharpe ratio is return earned per unit of risk, so higher is better. The equal split scored 0.69 against an average of 0.50 for the single funds.
+
+## What I took from it
+
+- **It smoothed the ride but cost return.** Bonds had little to do with the stocks, which is what you want from them, and then lost money in this window.
+- **It failed when it was needed.** In 2022 stocks and bonds fell together, and the portfolio dropped 17.6%.
+- **Owning more funds isn’t the same as diversifying.** The two all-in-one funds moved almost in step, with a correlation of 0.97.
+
+<Figure name="etf-analysis/drawdown" alt="Line chart of how far the portfolio was below its last peak, reaching about minus 17 percent in 2022." caption="How far the portfolio sat below its last peak." />
+
+One window can’t settle the question. Over different years, the best single fund would probably be a different one. This is a study, not investment advice.

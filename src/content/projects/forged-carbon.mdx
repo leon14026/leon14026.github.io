@@ -1,0 +1,48 @@
+---
+title: "Forged carbon moulds and testing"
+category: hardware
+summary: "Pressing rover arm parts from chopped carbon fibre in split moulds, and a strain gauge method to find out how strong they are."
+stage: "Built"
+role: "Mould design, process, SOPs and the strain gauge test method"
+team: "RSX, Robotics for Space eXploration, University of Toronto"
+start: 2024-01
+date: 2026-04
+tools: [Fusion 360, 3D printed moulds, Chopped carbon fibre, Epoxy, Strain gauges, Arduino Mega]
+cover: ./images/forged-carbon/arm-part.jpg
+coverAlt: "A black forged carbon arm part with visible fibre flakes, holding a blue motor."
+coverCaption: "A forged carbon part on the arm, with its motor fitted."
+---
+
+Forged carbon starts as short chopped fibres mixed with resin instead of woven sheets. Pressed in a closed mould, it can take shapes that would be slow to lay up by hand, which suits the brackets and joints on a rover arm.
+
+The hard part is getting it out again. Once the resin cures, a part with straight walls and a hole through the middle grips the mould from every side.
+
+## A mould that comes apart
+
+The base is split in two and bolted together, with a separate pin that forms the hole and a piston that presses from above. Undo the bolts and the halves pull away sideways, so nothing has to slide past the cured part.
+
+<Figures>
+  <Figure name="forged-carbon/mould-closed" alt="CAD model of the closed square mould with its piston inserted." caption="Closed, with the piston in." />
+  <Figure name="forged-carbon/mould-open" alt="CAD model of the mould with its two base halves separated around a centre pin." caption="Open: two halves and a centre pin." />
+</Figures>
+
+## Making a part
+
+<Figures steps>
+  <Figure name="forged-carbon/packing" alt="Hands pressing black chopped fibre into an orange printed mould with a wooden stick." caption="Mix the chopped fibre with resin and hardener, then pack it into the mould in layers." />
+  <Figure name="forged-carbon/clamping" alt="The mould squeezed between aluminium plates by two C-clamps." caption="Insert the piston and clamp it for at least two days." />
+  <Figure name="forged-carbon/result" alt="A hand holding a flat square forged carbon part with a round hole." caption="Undo the bolts and take the part out." />
+</Figures>
+
+I wrote the standard operating procedures for the layups and for testing the finished parts.
+
+## Finding out how strong it is
+
+No data sheet covers parts pressed in our own moulds, so simulations of the 2026 arm were working from borrowed numbers. I wrote a test method to measure our own:
+
+- **What to measure:** Poisson’s ratio and tensile strength, on samples cut to the ASTM standards for composites (D3039 for tension, D7264 for bending, D2344 for short-beam shear, and others).
+- **How:** 350 Ω strain gauges, single-axis for strain along the part and stacked rosettes for Poisson’s ratio, in a Wheatstone bridge read by an Arduino Mega through a 20-bit amplifier board.
+- **What needs the most care:** the bond. Much of the method is about cleaning, roughening and gluing, because a poorly bonded gauge doesn’t stretch with the part.
+
+{/* TODO(Leon): add the measured values (Poisson's ratio, tensile strength) and a photo of a gauged sample if you have them. */}
+{/* TODO(Leon): the dates are your RSX role dates. Change them if this work was shorter. */}

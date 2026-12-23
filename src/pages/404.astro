@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title="Page not found">
+  <div class="wrap page">
+    <h1>There’s no page here</h1>
+    <p>The link may be old. <a href={`${base}projects/`}>See all projects</a> or <a href={base}>go to the home page</a>.</p>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    padding-block: 5rem 2rem;
+  }
+  p {
+    margin-top: 1.25rem;
+  }
+</style>
