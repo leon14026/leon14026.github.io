@@ -1,23 +1,17 @@
 /**
  * Site-wide details used by the layout, home page and footer.
- * Edit this file to change the intro, contact links or design teams.
+ * Work history, awards and skills live in `resume.ts`.
  */
 
 export const site = {
   name: 'Tahseen Shaan Leon',
-  // Short name for the header.
-  shortName: 'Leon',
   // Default page description (search results, link previews).
   description:
-    'Portfolio of Tahseen Shaan Leon, a University of Toronto Mechanical Engineering student who designs and validates hardware and builds his own engineering tools.',
-  intro: [
-    'Mechanical Engineering student at the University of Toronto (Solid Mechanics & Design, Bioengineering), on a 12-month PEY co-op in Operational Excellence at FGF Brands.',
-    'I design and validate hardware, from rover arms to rehabilitation devices, and I build the software tools I use to do it: CAD software, FEA and optimization code, and drawing generators.',
-  ],
+    'Portfolio of Tahseen Shaan Leon, a University of Toronto mechanical engineering student who designs rover arms, rehabilitation devices and his own CAD tools.',
 };
 
 /**
- * Contact links for the footer and the home page contact section.
+ * Contact links for the footer, About and Resume pages.
  * A link left empty ('') is not shown anywhere on the site.
  */
 export const contact = {
@@ -26,44 +20,18 @@ export const contact = {
   linkedin: 'https://www.linkedin.com/in/leonuoft/',
 };
 
-/** Header navigation. Add About and Resume here once those pages exist (Phase 3). */
+/** Header navigation. Contact is the footer, which is on every page. */
 export const nav = [
   { label: 'Projects', href: 'projects/' },
+  { label: 'About', href: 'about/' },
+  { label: 'Resume', href: 'resume/' },
 ];
 
 /** Project categories, in the order they appear on the site (PLAN.md §3). */
 export const categories = [
-  { id: 'hardware', label: 'Hardware & Design' },
-  { id: 'software', label: 'Engineering Software' },
-  { id: 'data', label: 'Data & ML' },
+  { id: 'hardware', label: 'Hardware and design', short: 'Hardware' },
+  { id: 'software', label: 'Engineering software', short: 'Software' },
+  { id: 'data', label: 'Data and ML', short: 'Data' },
 ] as const;
 
 export type CategoryId = (typeof categories)[number]['id'];
-
-/**
- * Design teams for the home page, most recent first. Roles come from the
- * August 2026 resume and the resume info bank.
- * `role` is optional: leave it out and only the team name is shown.
- */
-export const designTeams: { name: string; role?: string }[] = [
-  {
-    name: 'UTBiome',
-    role: 'Design Team Co-Lead, True North Biomedical Competition 2027. Previously mechanical design and UX, ACL rehabilitation knee sleeve',
-  },
-  {
-    name: 'CUBE',
-    role: 'Conference Director, Club for Undergraduate Biomedical Engineering',
-  },
-  {
-    name: 'NeuroTechUofT',
-    role: 'Hardware Designer, post-stroke rehabilitation exoskeleton',
-  },
-  {
-    name: 'RSX',
-    role: 'Manufacturing Validation Designer, rover arm (Robotics for Space eXploration). Previously Jr. Lead, Marketing & Events',
-  },
-  {
-    name: 'UofT Baja Racing',
-    role: 'Drivetrain sub-team design member',
-  },
-];

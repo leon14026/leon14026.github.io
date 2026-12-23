@@ -1,1 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1f2937"/><text x="32" y="43" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#f9fafb" text-anchor="middle">TL</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f4561c"/><path d="M46 54 36 22 14 34" fill="none" stroke="#1d2125" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="22" r="4" fill="#d5dbdf"/><circle cx="46" cy="54" r="4" fill="#d5dbdf"/></svg>

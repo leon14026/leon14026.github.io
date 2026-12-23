@@ -1,0 +1,46 @@
+---
+title: "ECHO, the TSX Model Lab"
+category: data
+summary: "Machine learning models, simple rules and an index fund, scored under the same rules to see whether any model beats the Toronto market."
+stage: "Live"
+role: "Experiment design and rules"
+team: "Solo, with AI coding agents"
+date: 2026-12
+ongoing: true
+tools: [Python, scikit-learn, Walk-forward testing, GitHub Actions]
+cover: ./images/echo/research-lab.jpg
+coverAlt: "The ECHO research page: a table comparing model variants by total return, Sharpe ratio and drawdown."
+coverCaption: "The research page. These are simulated results on past data, not real trades."
+coverFit: whole
+demo: https://leon14026.github.io/Stock-tracker/
+repo: https://github.com/leon14026/Stock-tracker
+---
+
+It’s easy to build a stock model that looks brilliant on old data. This project is about making that hard: the same data, the same costs and the same rules for every model, with the results published whichever way they go.
+
+It only trades on paper. It isn’t financial advice.
+
+## Keeping it honest
+
+- **No peeking.** Models are trained on the past and tested on the months after, again and again, never on shuffled days.
+- **Costs count.** Every trade pays 0.10%.
+- **A locked box.** Everything from December 2025 on is hidden from tuning, to be tested once.
+- **A check on luck.** Random picks compete too. A model that can’t beat them has no skill.
+
+## What it shows so far
+
+**Trading every day loses.** From December 2020 to November 2025, all eight daily strategies lost money after costs, from −17% to −74%. Holding XIU, a fund that tracks the TSX 60, gained 102%.
+
+**Holding for a week looks better, and I don’t trust it yet.** These are backtest totals for five picks a week, after costs:
+
+| Weekly strategy | Total return |
+| --- | --- |
+| A simple rule: buy yesterday’s losers | +271% |
+| Gradient-boosted trees, the best trained model | +226% |
+| Buy every stock on the list | +138% |
+| XIU, the index fund | +97% |
+| Random picks | +69% |
+
+There are two reasons for caution. A one-line rule beat every model I trained, so the machine learning hasn’t earned its place. And the stock list only has companies that still exist today, which flatters every row except the index fund.
+
+The real test is still to come. New picks are logged before each open and scored after the close, and the locked months get opened once.

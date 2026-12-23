@@ -1,0 +1,179 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { awards, certifications, skills } from '../data/resume';
+import booth from '../assets/leon-rsx-booth.jpg';
+
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  title="About"
+  description="Tahseen Shaan Leon is a mechanical engineering student at the University of Toronto, on co-op in Operational Excellence at FGF Brands."
+>
+  <div class="wrap page">
+    <h1>About me</h1>
+
+    <div class="intro">
+      <figure>
+        <Image
+          src={booth}
+          alt="Leon in a red RSX shirt behind a table with rover wheels, printed parts and a team banner."
+          widths={[500, 800, 1028]}
+          sizes="(max-width: 60rem) 100vw, 44rem"
+          loading="eager"
+        />
+        <figcaption>At the RSX table, with rover wheels and printed parts.</figcaption>
+      </figure>
+      <div class="words">
+        <p class="lead">
+          I study mechanical engineering at the University of Toronto, with streams in Solid Mechanics &
+          Design and in Bioengineering. Most of what I make sits where those two meet, or on a rover.
+        </p>
+        <p>
+          Right now I’m on a 12-month co-op in Operational Excellence at FGF Brands, and co-leading UTBiome’s
+          team for the True North Biomedical Competition 2027.
+        </p>
+        <p>
+          Before engineering there was biology. I won the national Biology Olympiad in Bangladesh three times
+          and a bronze medal at the International Biology Olympiad in 2022.
+        </p>
+        <p>
+          On the side I build engineering software, including <a href={`${base}projects/partscript-cad/`}
+            >a CAD program that runs in a browser tab</a
+          >. I design, direct and test these tools, and AI coding agents write most of the code.
+        </p>
+      </div>
+    </div>
+
+    <section aria-labelledby="skills-h">
+      <h2 id="skills-h">What I work with</h2>
+      <dl class="skills">
+        {
+          skills.map((s) => (
+            <div>
+              <dt>{s.area}</dt>
+              <dd>{s.items}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section class="two">
+      <div>
+        <h2>Awards</h2>
+        <ul>
+          {
+            awards.map((a) => (
+              <li>
+                <strong>{a.what}</strong>
+                <span>{[a.where, a.when].filter(Boolean).join(', ')}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2>Certifications</h2>
+        <ul>
+          {
+            certifications.map((c) => (
+              <li>
+                <strong>{c.what}</strong>
+                <span>{[c.where, c.when].filter(Boolean).join(', ')}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .intro {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 2.5rem;
+    margin-top: 2.5rem;
+    align-items: start;
+  }
+  figure {
+    margin: 0;
+  }
+  figure img {
+    width: 100%;
+  }
+  figcaption {
+    margin-top: 0.6rem;
+    color: var(--steel);
+    font-size: 0.92rem;
+  }
+  .words p + p {
+    margin-top: 1.1rem;
+  }
+  .lead {
+    font-size: 1.3rem;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+  section {
+    margin-top: clamp(3.5rem, 7vw, 5.5rem);
+  }
+  .skills {
+    margin: 1.5rem 0 0;
+    border-top: 2px solid var(--ink);
+  }
+  .skills div {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 0.25rem 2rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .skills dt {
+    font-weight: 650;
+  }
+  .skills dd {
+    margin: 0;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem 2.5rem;
+  }
+  .two ul {
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .two li + li {
+    margin-top: 1rem;
+  }
+  .two strong,
+  .two span {
+    display: block;
+    line-height: 1.4;
+  }
+  .two strong {
+    font-weight: 650;
+  }
+  .two span {
+    color: var(--steel);
+  }
+  @media (max-width: 60rem) {
+    .intro {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 46rem) {
+    .two,
+    .skills div {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

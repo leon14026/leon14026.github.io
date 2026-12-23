@@ -1,0 +1,52 @@
+---
+title: "ACL rehabilitation knee sleeve"
+category: hardware
+summary: "A sleeve with muscle and motion sensors that shows how far a knee has recovered after ACL surgery."
+stage: "Prototype"
+role: "Mechanical design and user experience: materials, regulatory research, risk analysis, procurement"
+team: "UTBiome design team, True North Biomedical Competition 2025-26"
+start: 2025-09
+date: 2026-05
+tools: [CES EduPack, ANSYS, ISO 13485, ISO 14971, Design FMEA, ESP32, MyoWare 2.0]
+cover: ./images/knee-sleeve/prototype.jpg
+coverAlt: "The white prototype sleeve worn on a leg, with a green circuit board strapped above the knee and wires to the sensors."
+coverCaption: "The prototype with its electronics on the outside. The team placed 5th of 10 universities."
+---
+
+After ACL reconstruction, someone has to decide when a patient is ready for the next stage of rehab. Move on too early and the knee can be injured again. The sleeve gives that decision some numbers: how hard the muscles are working and how far the knee is bending, compared with the healthy leg.
+
+## What’s in it
+
+Two muscle sensors sit over the vastus medialis (front of the thigh) and the biceps femoris (back). Two motion sensors, one above the knee and one below, work together to measure the joint angle. A pair of ESP32 boards sends the data over Wi-Fi to a web dashboard that shows range of motion and muscle activation.
+
+<Figures>
+  <Figure name="knee-sleeve/sketch" alt="Hand-drawn front and side views of the knee sleeve with dimension notes." caption="Early sketch of the sleeve, front and side." />
+  <Figure name="knee-sleeve/cad" alt="CAD model of the sleeve with sensor slits, a round patella ring and an electronics housing." caption="CAD, with the sensor slits and patella ring." />
+</Figures>
+
+## Decisions
+
+**Slits instead of pockets.** The sensors have to press on bare skin and stay there. The team scored three ways to hold them:
+
+| Criterion | Weight | Pockets | Slits | Conductive fibre |
+| --- | --- | --- | --- | --- |
+| Signal quality | 5 | 2 | 4 | 4 |
+| Skin contact | 3 | 2 | 4 | 3 |
+| Freedom to move | 3 | 3 | 4 | 2 |
+
+**Neoprene at the kneecap, TPU at the sides.** CES EduPack pointed to printed TPU for both supports. Once printed, TPU was too stiff to be comfortable at the kneecap over a long day, so that support became neoprene. At the sides the stiffness helps, because the stays are there to stop the knee bending sideways.
+
+**Have it sewn properly.** George Brown College’s Fashion Exchange made the sleeve from the team’s drawings, inside a $1,500 prototyping budget.
+
+## Will it be comfortable?
+
+An ANSYS model of the layered fabric pulled over a knee gave an average contact pressure of about 1.3 kPa, against a 4.7 kPa comfort limit for compression garments. The 77 kPa stress at the top edge comes from how the model was held in place there, not from the sleeve.
+
+<Figure name="knee-sleeve/ansys-stress" alt="ANSYS stress plot of the sleeve, mostly green and blue with a red spot at the upper edge." caption="Stress in the sleeve. The red spot at the top is where the model was fixed." size="small" />
+
+## My part
+
+I led the ISO 13485 and ISO 14971 research and contributed to the design FMEA, the bill of materials and the design inputs. I also worked on the material selection and coordinated with vendors so the parts matched the drawings.
+
+{/* TODO(Leon): confirm who ran the ANSYS model and who scored the matrix, so the credit is right. */}
+{/* TODO(Leon): add a "What I'd change" section. */}

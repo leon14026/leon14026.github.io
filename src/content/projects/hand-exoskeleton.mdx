@@ -1,0 +1,48 @@
+---
+title: "Post-stroke hand exoskeleton"
+category: hardware
+summary: "A cable-driven device that reads forearm muscle signals and helps someone recovering from a stroke close their hand."
+stage: "Prototype"
+role: "Hardware Designer: finger attachment rings, 3D prints, requirements and BOMs"
+team: "NeuroTechUofT, 10-person hardware team"
+start: 2025-09
+date: 2026-06
+tools: [SOLIDWORKS, ANSYS, 3D printing, MyoWare sEMG, Raspberry Pi 5]
+cover: ./images/hand-exoskeleton/hand-cad.jpg
+coverAlt: "CAD of a hand wearing the exoskeleton, with four close-ups: finger rings, back plate, motor pack and cable guide."
+coverCaption: "The full assembly, with close-ups of the finger rings, hand plate, motor pack and cable guide."
+coverFit: fit
+---
+
+After a stroke, someone may be able to tense their forearm but not grip a cup. This device picks up that muscle signal and adds the force.
+
+An armband picks up muscle activity. A Raspberry Pi 5 turns it into motor commands. Motors and lead screws in a small backpack pull Bowden cables, the same kind that work bicycle brakes, and each cable closes one finger.
+
+<Figures>
+  <Figure name="hand-exoskeleton/armband" alt="A forearm wearing a sensor band with a red MyoWare muscle sensor circled in blue." caption="The muscle sensor on the forearm." />
+  <Figure name="hand-exoskeleton/backpack" alt="CAD of the open backpack unit with rows of motors and lead screws." caption="The backpack unit, with a motor and lead screw for each cable." />
+</Figures>
+
+## Why cables and a backpack
+
+Motors on the fingers would make the hand heavy, and the hand is the part that is already weak. Cables put the weight on the back and leave only light rings and guides on the fingers, with one degree of freedom each.
+
+## Opening the hand again
+
+Cables pull but can’t push, so something has to open the fingers. The team went through three versions:
+
+1. **Torsion springs** at each joint.
+2. **A printed compliant part** in PLA, which flexes instead of using a separate spring.
+3. **A “swan neck” stilt**, a curved part checked in ANSYS.
+
+<Figures>
+  <Figure name="hand-exoskeleton/compliant-ring" alt="A black printed ring with curved flexible ribs on a finger." caption="The second version, a flexible printed ring." />
+  <Figure name="hand-exoskeleton/ansys-stilt" alt="ANSYS stress plot of a swan-neck shaped part, mostly blue." caption="The third version in ANSYS." />
+</Figures>
+
+## My part
+
+I modelled and 3D printed the rings that attach the system to the fingers. I also wrote requirements and bills of materials, and presented the reasoning behind the actuation system to the engineering, machine learning and physiology teams. The team showed the project at its showcase in March 2026.
+
+{/* TODO(Leon): add a photo of the printed rings on a hand, and any grip force or test numbers. */}
+{/* TODO(Leon): add a "What I'd change" section. */}

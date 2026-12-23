@@ -1,0 +1,32 @@
+---
+title: "GazePrompter"
+category: software
+summary: "A teleprompter that uses the webcam to put your script on the part of the screen you are looking at."
+stage: "Early preview"
+role: "Idea, product design and testing"
+team: "Solo, with an AI coding agent writing most of the code"
+date: 2026-12
+tools: [MediaPipe, TypeScript, Speech recognition]
+cover: ./images/gazeprompter/setup.jpg
+coverAlt: "The GazePrompter setup page with a camera step and a script step."
+coverCaption: "The setup page."
+coverFit: whole
+demo: https://leon14026.github.io/Gaze-prompter/
+repo: https://github.com/leon14026/Gaze-prompter
+---
+
+A normal teleprompter sits in one place, so your eyes do too. When you’re presenting from a laptop you keep looking somewhere else: at a slide, at the audience window, at a chart.
+
+GazePrompter works out where you are looking and moves the script there. While you’re reading, it stays still.
+
+## What it does
+
+- **Tracks your eyes with the webcam**, after about 40 seconds of following dots. The video stays on your device.
+- **Follows your voice.** The script scrolls as far as you have spoken, stops when you stop, and finds its place again if you skip a line.
+- **Runs your slides.** Load a PDF and the audience sees only the current slide in a second window. It can change slides as you reach them in the script.
+
+## How finished is it?
+
+It’s an early preview. The logic is tested with simulated eyes and a simulated voice. It hasn’t been tuned on real faces and microphones yet, so expect to adjust the settings.
+
+I came up with it, designed how it should behave and test it. Claude, an AI coding agent, writes most of the code.

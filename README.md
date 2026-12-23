@@ -17,12 +17,22 @@ npm run preview  # serve the built site
 
 ## Where things live
 
-- `src/data/site.ts`: name, intro, contact links, nav and design teams. A contact link left empty is hidden.
-- `src/layouts/BaseLayout.astro`: header, footer and light/dark toggle.
-- `src/pages/`: home, projects grid and one page per project.
+- `src/data/site.ts`: name, description, contact links and nav. A contact link left empty is hidden.
+- `src/data/resume.ts`: work, teams, awards, certifications and skills, used by the home, About and Resume pages.
+- `src/content/projects/`: one MDX file per project, with its pictures in `images/<slug>/`.
+- `src/scripts/arm.ts`: the interactive rover arm on the home page, drawn on a canvas.
+- `src/pages/index.astro`: the home page. The selected projects are picked by hand at the top of the file.
 - `src/styles/global.css`: colours (light and dark) and shared styles.
-- Profile photo: add `src/assets/profile.jpg` (or `.png`/`.webp`) and it replaces the initials on the home page.
+- `public/og.jpg`: the picture shown when the site is shared.
+
+## Changing the resume
+
+Edit `src/data/resume.ts`, then print the PDF again:
+
+```sh
+npm run resume:pdf   # builds the site and writes public/resume.pdf with Chrome
+```
 
 ## Adding a project
 
-Each project is one Markdown file in `src/content/projects/<slug>.md`. The frontmatter fields are checked by the schema in `src/content.config.ts`, which follows the case study template in PLAN.md §5. The build fails with a clear message if a field is missing or in the wrong format.
+Add `src/content/projects/<slug>.mdx`. The fields are checked by the schema in `src/content.config.ts`, and the build stops with a clear message if one is missing. In the text, `<Figure name="<slug>/<picture>" alt="..." caption="..." />` adds a captioned picture and `<Figures>` puts several side by side. Notes written as `{/* TODO(Leon): ... */}` are never published.

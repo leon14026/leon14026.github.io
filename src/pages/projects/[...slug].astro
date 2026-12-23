@@ -2,208 +2,269 @@
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { categoryLabel, formatMonth, getProjects, youtubeId, type Project } from '../../lib/projects';
+import Figure from '../../components/Figure.astro';
+import Figures from '../../components/Figures.astro';
+import { categoryLabel, formatWhen, getProjects, youtubeId, type Project } from '../../lib/projects';
 
 export async function getStaticPaths() {
   const projects = await getProjects();
-  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }));
 }
 
 interface Props {
   project: Project;
+  next: Project;
 }
 
-const { project } = Astro.props;
-const { title, summary, category, role, team, date, tools, cover, repo, demo, video } = project.data;
+const { project, next } = Astro.props;
+const { title, summary, category, role, team, stage, tools, repo, demo, video } = project.data;
+const { cover, coverAlt, coverCaption, coverFit } = project.data;
 const { Content } = await render(project);
 const videoId = video ? youtubeId(video) : null;
 const base = import.meta.env.BASE_URL;
+// Small or squarish pictures stay near their real size, with the facts beside them.
+const ratio = cover ? cover.width / cover.height : 1;
+const beside = !!cover && (cover.width < 800 || (coverFit === 'fit' && (ratio < 1.35 || cover.width < 1000)));
+const facts = [
+  { label: 'My part', value: role },
+  { label: 'Team', value: team },
+  { label: 'Stage', value: stage },
+  { label: 'When', value: formatWhen(project.data) },
+  { label: 'Tools', value: tools.join(', ') },
+].filter((f) => f.value);
 ---
 
 <BaseLayout title={title} description={summary}>
-  <article class="container project">
-    <p class="crumb">
-      <a href={`${base}projects/`}>← Projects</a>
-      <span aria-hidden="true">/</span>
-      <a href={`${base}projects/?category=${category}`}>{categoryLabel(category)}</a>
-    </p>
-    <header class="project-head">
+  <article class="wrap">
+    <header>
+      <p class="crumb">
+        <a href={`${base}projects/`}>Projects</a> / <a href={`${base}projects/?category=${category}`}
+          >{categoryLabel(category)}</a
+        >
+      </p>
       <h1>{title}</h1>
       <p class="summary">{summary}</p>
+      {
+        (demo || repo || (video && !videoId)) && (
+          <p class="links">
+            {demo && <a class="button solid" href={demo}>Open it</a>}
+            {repo && <a class="button" href={repo}>Source code</a>}
+            {video && !videoId && <a class="button" href={video}>Watch the video</a>}
+          </p>
+        )
+      }
     </header>
 
+    <div class:list={{ split: beside }}>
     {
       cover && (
-        <Image
-          src={cover}
-          alt={`${title}: cover image`}
-          widths={[640, 960, 1280, 1600]}
-          sizes="(max-width: 72rem) 100vw, 72rem"
-          class="cover"
-          loading="eager"
-        />
+        <figure class="cover" style={beside ? `max-width:${Math.round(cover.width * 1.15)}px` : undefined}>
+          <div class:list={['frame', coverFit]} style={`aspect-ratio:${coverFit !== 'fill' || beside ? `${cover.width}/${cover.height}` : '16/10'}`}>
+            <Image
+              src={cover}
+              alt={coverAlt ?? ''}
+              widths={[640, 960, 1280, 1600, 2000].filter((w) => w < cover.width).concat(cover.width)}
+              sizes="(max-width: 80rem) 100vw, 56rem"
+              loading="eager"
+            />
+          </div>
+          {coverCaption && <figcaption>{coverCaption}</figcaption>}
+        </figure>
       )
     }
 
-    <div class="project-grid">
-      <aside class="meta" aria-label="Project details">
-        <dl>
+    {/* Laid out like the title block on a drawing. */}
+    <dl class="title-block">
+      {
+        facts.map((f) => (
           <div>
-            <dt>Role</dt>
-            <dd>{role}</dd>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
           </div>
-          <div>
-            <dt>Team</dt>
-            <dd>{team}</dd>
-          </div>
-          <div>
-            <dt>Finished</dt>
-            <dd><time datetime={date}>{formatMonth(date)}</time></dd>
-          </div>
-          {
-            tools.length > 0 && (
-              <div>
-                <dt>Tools</dt>
-                <dd>
-                  <ul class="tools">
-                    {tools.map((t) => (
-                      <li class="tag">{t}</li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
-            )
-          }
-        </dl>
-        {
-          (repo || demo || (video && !videoId)) && (
-            <p class="links">
-              {demo && <a class="button primary" href={demo}>Live demo</a>}
-              {repo && <a class="button" href={repo}>Source code</a>}
-              {video && !videoId && <a class="button" href={video}>Watch the video</a>}
-            </p>
-          )
-        }
-      </aside>
-
-      <div class="body">
-        {
-          videoId && (
-            <div class="video">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${videoId}`}
-                title={`${title}: video`}
-                loading="lazy"
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allowfullscreen
-              />
-            </div>
-          )
-        }
-        <div class="prose">
-          <Content />
-        </div>
-      </div>
+        ))
+      }
+    </dl>
     </div>
+
+    <div class="prose">
+      <Content components={{ Figure, Figures }} />
+      {
+        videoId && (
+          <div class="video">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+              title={`${title}: video`}
+              loading="lazy"
+              allow="encrypted-media; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen
+            />
+          </div>
+        )
+      }
+    </div>
+
+    <nav class="next" aria-label="Next project">
+      <p class="quiet">Next project</p>
+      <p class="next-title"><a href={`${base}projects/${next.id}/`}>{next.data.title}</a></p>
+      <p>{next.data.summary}</p>
+    </nav>
   </article>
 </BaseLayout>
 
 <style>
-  .project {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+  article {
+    padding-top: clamp(1.75rem, 4vw, 3rem);
   }
   .crumb {
-    display: flex;
-    gap: 0.5rem;
-    margin: 0 0 1rem;
-    font-size: 0.9rem;
-    color: var(--muted);
+    margin-bottom: 1.25rem;
+    color: var(--steel);
   }
-  .project-head h1 {
-    margin: 0 0 0.5rem;
-    font-size: clamp(1.75rem, 4vw, 2.5rem);
+  h1 {
+    max-width: 18ch;
   }
   .summary {
-    margin: 0 0 1.5rem;
-    font-size: 1.15rem;
-    color: var(--muted);
-    max-width: 44rem;
-  }
-  .cover {
-    width: 100%;
-    max-height: 32rem;
-    object-fit: cover;
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-  }
-  .project-grid {
-    display: grid;
-    grid-template-columns: 16rem minmax(0, 1fr);
-    gap: 2.5rem;
-    margin-top: 2rem;
-    align-items: start;
-  }
-  .meta {
-    position: sticky;
-    top: 1.5rem;
-    padding: 1.1rem 1.2rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  .meta dl {
-    margin: 0;
-    display: grid;
-    gap: 0.9rem;
-  }
-  .meta dt {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-  }
-  .meta dd {
-    margin: 0.15rem 0 0;
-  }
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    list-style: none;
-    margin: 0.25rem 0 0;
-    padding: 0;
+    max-width: 46rem;
+    margin-top: 1.25rem;
+    font-size: clamp(1.15rem, 1.7vw, 1.4rem);
+    line-height: 1.45;
   }
   .links {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin: 1.25rem 0 0;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
   }
-  .links .button {
-    justify-content: center;
+  .cover {
+    margin: clamp(2rem, 4vw, 3rem) 0 0;
+  }
+  .cover .frame {
+    max-height: 42rem;
+    width: 100%;
+  }
+  .cover .whole {
+    max-height: none;
+  }
+  .cover .fit {
+    padding: 1rem;
+  }
+  .split .fit {
+    padding: 0;
+  }
+  figcaption {
+    margin-top: 0.6rem;
+    max-width: 60ch;
+    color: var(--steel);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .split .frame {
+    max-height: none;
+  }
+  .title-block {
+    display: grid;
+    grid-template-columns: 5fr 4fr 2fr 3fr;
+    margin: 2.5rem 0 0;
+    border: 1.5px solid var(--ink);
+    line-height: 1.4;
+  }
+  .title-block div {
+    padding: 0.7rem 0.9rem 0.85rem;
+    border-left: 1px solid var(--ink);
+  }
+  .title-block div:first-child {
+    border-left: 0;
+  }
+  .title-block div:nth-child(5) {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--ink);
+  }
+  dt {
+    color: var(--steel);
+    font-size: 0.85rem;
+  }
+  dd {
+    margin: 0.1rem 0 0;
+  }
+  .prose {
+    max-width: 44rem;
+    margin: clamp(2.5rem, 5vw, 4rem) auto 0;
+  }
+  .prose :global(figure.wide),
+  .prose :global(.figures) {
+    width: min(100vw - 2.5rem, 60rem);
+    margin-left: 50%;
+    transform: translateX(-50%);
   }
   .video {
     aspect-ratio: 16 / 9;
-    margin-bottom: 1.5rem;
+    margin-top: 2.5rem;
   }
   .video iframe {
     width: 100%;
     height: 100%;
     border: 0;
-    border-radius: var(--radius);
   }
-  .body > .prose > :global(:first-child) {
-    margin-top: 0;
+  .next {
+    margin-top: clamp(4rem, 8vw, 6rem);
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--ink);
+    max-width: 44rem;
   }
-  @media (max-width: 800px) {
-    .project-grid {
-      grid-template-columns: 1fr;
-      gap: 1.5rem;
+  .next-title {
+    margin: 0.2rem 0 0.4rem;
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 760;
+    font-stretch: 108%;
+    line-height: 1.1;
+    letter-spacing: -0.018em;
+  }
+  @media (min-width: 60rem) {
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+      gap: 2.5rem;
+      align-items: start;
+      margin-top: clamp(2rem, 4vw, 3rem);
     }
-    .meta {
-      position: static;
+    .split .cover,
+    .split .title-block {
+      margin-top: 0;
+    }
+    .split .title-block {
+      grid-template-columns: 1fr;
+    }
+    .split .title-block div {
+      grid-column: 1;
+      border-left: 0;
+    }
+    .split .title-block div + div {
+      border-top: 1px solid var(--ink);
+    }
+  }
+  @media (max-width: 46rem) {
+    .title-block {
+      grid-template-columns: 1fr 1fr;
+    }
+    .title-block div {
+      border-left: 0;
+      border-top: 1px solid var(--ink);
+    }
+    .title-block div:first-child {
+      border-top: 0;
+    }
+    .title-block div:nth-child(-n + 2) {
+      grid-column: 1 / -1;
+    }
+    .title-block div:nth-child(4) {
+      border-left: 1px solid var(--ink);
+    }
+    .cover:not(.split .cover) .fit {
+      padding: 0.5rem;
     }
   }
 </style>

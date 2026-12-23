@@ -1,0 +1,269 @@
+---
+/**
+ * The resume as a page. `npm run resume:pdf` prints this page to
+ * public/resume.pdf, so the print styles below decide how the PDF looks.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site, contact } from '../data/site';
+import {
+  education,
+  work,
+  teams,
+  leadership,
+  independent,
+  awards,
+  certifications,
+  skills,
+} from '../data/resume';
+
+const base = import.meta.env.BASE_URL;
+const sections = [
+  { title: 'Work', items: work },
+  { title: 'Design teams', items: teams },
+  { title: 'Leadership', items: leadership },
+  { title: 'Independent work', items: independent },
+];
+---
+
+<BaseLayout
+  title="Resume"
+  description="Resume of Tahseen Shaan Leon, B.A.Sc. Mechanical Engineering student at the University of Toronto."
+>
+  <article class="wrap sheet">
+    <header>
+      <div>
+        <h1>{site.name}</h1>
+        <p class="contact">
+          <span>Toronto, ON</span><br />
+          <a href={`mailto:${contact.email}`}>{contact.email}</a><br />
+          <a href={contact.linkedin}>linkedin.com/in/leonuoft</a><br />
+          <a href="https://leon14026.github.io/">leon14026.github.io</a>
+        </p>
+      </div>
+      <p class="no-print"><a class="button solid" href={`${base}resume.pdf`}>Download the PDF</a></p>
+    </header>
+
+    <section>
+      <h2>Education</h2>
+      <div class="entry">
+        <div class="head">
+          <h3>{education.school}</h3>
+          <p class="dates">{education.dates}</p>
+        </div>
+        <p class="org">{education.degree}</p>
+        <ul>
+          {education.details.map((d) => <li>{d}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    {
+      sections.map((s) => (
+        <section class:list={{ 'new-page': s.title === 'Leadership' }}>
+          <h2>{s.title}</h2>
+          <div>
+            {s.items.map((r) => (
+              <div class="entry">
+                <div class="head">
+                  <h3>{r.title}</h3>
+                  <p class="dates">{r.dates}</p>
+                </div>
+                <p class="org">
+                  {r.org}
+                  {r.place && `, ${r.place}`}
+                  {r.project && (
+                    <span class="no-print">
+                      {' '}
+                      <a href={`${base}projects/${r.project}/`}>Case study</a>
+                    </span>
+                  )}
+                </p>
+                <ul>
+                  {r.points.map((p) => (
+                    <li>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+
+    <section>
+      <h2>Awards</h2>
+      <ul class="plain">
+        {
+          awards.map((a) => (
+            <li>
+              <strong>{a.what}</strong>, {[a.where, a.when].filter(Boolean).join(', ')}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>Certifications</h2>
+      <ul class="plain">
+        {
+          certifications.map((c) => (
+            <li>
+              <strong>{c.what}</strong>, {[c.where, c.when].filter(Boolean).join(', ')}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <ul class="plain">
+        {
+          skills.map((s) => (
+            <li>
+              <strong>{s.area}:</strong> {s.items}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .sheet {
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .contact {
+    margin-top: 1rem;
+  }
+  section {
+    display: grid;
+    grid-template-columns: 1fr 3fr;
+    gap: 1rem 2rem;
+    margin-top: 2rem;
+    padding-top: 1.1rem;
+    border-top: 2px solid var(--ink);
+  }
+  h2 {
+    font-size: 1.4rem;
+  }
+  .entry + .entry {
+    margin-top: 1.75rem;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 1.5rem;
+  }
+  .dates,
+  .org {
+    color: var(--steel);
+  }
+  ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.15rem;
+    max-width: 48rem;
+  }
+  li + li {
+    margin-top: 0.3rem;
+  }
+  .plain {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  strong {
+    font-weight: 650;
+  }
+  @media (max-width: 46rem) {
+    section {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @page {
+    size: letter;
+    margin: 0.55in 0.65in;
+  }
+  @media print {
+    :global(:root) {
+      --ground: #fff;
+      --ink: #14171a;
+      --steel: #47515a;
+      --link: #1d4e9e;
+    }
+    :global(body) {
+      font-size: 10pt;
+      line-height: 1.38;
+      background: #fff;
+    }
+    .sheet {
+      width: 100%;
+      padding: 0;
+    }
+    header {
+      margin-bottom: 0;
+    }
+    header > div {
+      width: 100%;
+    }
+    h1 {
+      font-size: 22pt;
+    }
+    .contact {
+      display: flex;
+      gap: 0.25in;
+      margin-top: 5pt;
+    }
+    .contact br {
+      display: none;
+    }
+    section {
+      grid-template-columns: 1.15in 1fr;
+      gap: 0 0.2in;
+      margin-top: 8pt;
+      padding-top: 5pt;
+      border-top-width: 1pt;
+    }
+    .new-page {
+      break-before: page;
+      margin-top: 0;
+    }
+    h2 {
+      font-size: 10.5pt;
+      letter-spacing: 0;
+    }
+    h3 {
+      font-size: 10.6pt;
+    }
+    .entry {
+      break-inside: avoid;
+    }
+    .entry + .entry {
+      margin-top: 6pt;
+    }
+    ul {
+      margin-top: 1.5pt;
+      max-width: none;
+    }
+    li + li {
+      margin-top: 1pt;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+</style>

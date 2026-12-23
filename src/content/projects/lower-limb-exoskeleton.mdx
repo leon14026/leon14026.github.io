@@ -1,0 +1,44 @@
+---
+title: "Lower-limb exoskeleton analysis"
+category: hardware
+summary: "Working out which motors and gear ratios let one exoskeleton help with walking, stairs and cycling."
+stage: "Design study"
+role: "Lead Analyst"
+team: "5-person course team, MIE301 Kinematics and Dynamics of Machines"
+date: 2025-11
+tools: [MATLAB, Inverse dynamics, Kinematics]
+cover: ./images/lower-limb-exoskeleton/concept.jpg
+coverAlt: "Hand-drawn stick diagram of the linkage beside sketches of a person walking, climbing stairs and cycling."
+coverCaption: "The linkage and the three motions it has to follow."
+coverFit: fit
+---
+
+The starting point was an exoskeleton with one motor at the hip and a rigid rod down the thigh. That is enough for level walking. On stairs or a bike the knee bends much further, and the rod stops it at about 50 to 60 degrees.
+
+The brief was to support all three motions and supply at least 20% of the effort at each joint.
+
+## Two changes to the mechanism
+
+- **A second motor at the knee.** The knee does real work on stairs, with power peaks around 150 W, so it can’t just follow along.
+- **A link that slides.** Swapping the rigid rod for a sliding pair lets the mechanism lengthen as the leg bends, so it stays lined up with the joint.
+
+## Choosing the gear ratio
+
+Motors are fast and weak. Legs are slow and strong. A gearbox trades one for the other, but too much reduction makes the motor run out of speed and too little leaves it short of torque. We swept the ratio and plotted how much of the walking effort one motor could cover.
+
+<Figure name="lower-limb-exoskeleton/gear-ratio" alt="Line plot of assistance against gear ratio. The knee curve peaks near 16 and the hip curve near 11, with a dashed line at 20 percent." caption="Share of the walking effort supplied, by gear ratio. The knee (red) peaks near 16 and the hip (blue) near 11. The dashed line is the 20% requirement." size="wide" />
+
+The AK40-10 motor has a 10:1 gearbox built in and weighs 200 g. In the model it covers 47% of the effort at the hip and more than 70% at the knee.
+
+## Stairs and cycling
+
+<Figures>
+  <Figure name="lower-limb-exoskeleton/joint-torque" alt="Plot of hip and knee torque through one stair step. The hip peaks at about 115 newton metres." caption="Torque through one stair step. The hip peaks at about 110 to 120 N·m as the body lifts." />
+  <Figure name="lower-limb-exoskeleton/gait" alt="Stick-figure plot of two legs with a velocity arrow at one foot." caption="One frame of the walking animation, with foot velocity." />
+</Figures>
+
+For stairs, the inverse dynamics gave torque and power in the range reported for people, and every ankle position needed for an 18 cm step was in reach. For cycling, the sliding link went through a full turn of the crank without locking and let the knee bend past 100 degrees.
+
+This is a model, not a device. Nothing here has been tried on a person.
+
+{/* TODO(Leon): say which of the three modes and which scripts were yours, so "Lead Analyst" is concrete. */}

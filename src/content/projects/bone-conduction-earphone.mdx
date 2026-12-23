@@ -1,0 +1,31 @@
+---
+title: "Bone conduction earphone"
+category: hardware
+summary: "A Bluetooth earphone that plays through bone instead of air, designed and wired by two people in 24 hours."
+stage: "Prototype"
+role: "Hardware and firmware, shared with one teammate"
+team: "2 people, MakeUofT hackathon"
+date: 2026-02
+tools: [ESP32, C++, I2S audio, U8g2, Soldering]
+---
+
+Bone conduction leaves the ear open. A small exciter vibrates against the skull and the inner ear picks it up as sound. We had 24 hours at MakeUofT to build one that takes music over Bluetooth.
+
+## What’s in it
+
+- An ESP32 receives the audio over Bluetooth.
+- A MAX98357A amplifier takes digital audio straight from the ESP32 and drives a 4 Ω, 25 W exciter.
+- A small OLED shows what is happening, with a volume knob and a play/pause button.
+
+## Two things we had to change
+
+**The amplifier.** We started with a single TIP31G transistor driving the exciter. We replaced it with the MAX98357A, a proper amplifier that takes the audio as digital data, so there is no weak analog signal to look after.
+
+**The screen.** We set it up as an SSD1306, the usual chip on a module like this. It turned out to be an SSD1315, so we switched the driver.
+
+## How it ended
+
+It worked. We didn’t get to demo it, because my teammate fell ill before judging.
+
+{/* TODO(Leon): no pictures yet. Even a phone photo of the wiring would help. */}
+{/* TODO(Leon): check the split of work between you and your teammate. */}

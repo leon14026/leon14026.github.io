@@ -1,0 +1,39 @@
+---
+title: "Automated chair caster assembly"
+category: hardware
+summary: "A production line that sorts, turns and assembles the six kinds of part in a 2-inch chair caster without a person touching them."
+stage: "Design study"
+role: "Lead drafter"
+team: "5-person course team, MIE221 Manufacturing Engineering"
+date: 2025-04
+tools: [SOLIDWORKS, Pneumatics, PLC process control, Design for assembly]
+cover: ./images/caster-assembly/feed-track.jpg
+coverAlt: "CAD of an angled feed track with three caster housings on it, each lying a different way."
+coverCaption: "The feed track. Only a housing lying the right way gets past the wiper and the narrow section."
+coverFit: fit
+---
+
+A chair caster has two wheels, a housing, an axle and fasteners. A person can pick those up and turn them the right way without thinking. A machine needs an answer first: when a part drops out of a bin, which way up does it land?
+
+## Which way does it land?
+
+I drew the housing in each position it can rest in. The lower its centre of mass, the more often it settles that way, which tells you what the feeder will mostly see and what it has to reject.
+
+<Figure name="caster-assembly/orientations" alt="Six caster housings in a row, each resting in a different numbered position." caption="The six resting positions of the housing. Positions 5 and 6 are the most stable, and 6 is the one the line needs." size="wide" />
+
+A wiper blade knocks off positions 1 to 4, and a narrowing in the track drops the last wrong one back in the bowl.
+
+## Putting it together
+
+<Figures>
+  <Figure name="caster-assembly/assembly-order" alt="Exploded line drawing of the caster with numbered balloons." caption="Order of assembly." />
+  <Figure name="caster-assembly/positioner" alt="CAD of a positioner: a column with a swinging beam and a gripper hanging from it." caption="The two-axis pneumatic positioner that places each part." />
+</Figures>
+
+- **Fixtures:** pallets with a moulded cavity locate each part to 0.2 mm, and a second pallet holds the caster after it is turned on its side.
+- **Positioners instead of robots:** the heaviest part is about 125 g and every move is “pick, turn 90 degrees, place”, so a pneumatic cylinder and a rotary actuator are enough.
+- **Checks along the way:** optical sensors confirm orientation, a load sensor confirms the axle is pressed in, and a torque sensor confirms the bolt is tight. A PLC stops or corrects the line.
+
+The equipment came to roughly US$33,000 in catalogue prices.
+
+The caster itself is “Chair wheel”, a model from GrabCAD. The line around it is ours. The positioner uses actuator models from McMaster-Carr.
