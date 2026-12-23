@@ -48,7 +48,7 @@ export type CategoryId = (typeof categories)[number]['id'];
 export const designTeams: { name: string; role?: string }[] = [
   {
     name: 'UTBiome',
-    role: 'Design Team Lead, True North Biomedical Competition 2027. Previously mechanical design and UX, ACL rehabilitation knee sleeve',
+    role: 'Design Team Co-Lead, True North Biomedical Competition 2027. Previously mechanical design and UX, ACL rehabilitation knee sleeve',
   },
   {
     name: 'CUBE',
