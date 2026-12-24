@@ -1,0 +1,112 @@
+---
+/** Two tilt sensors make a goniometer: the knee angle is the difference between them. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="knee"
+  title="Bend the knee"
+  hint="Drag the lower leg, or use the sliders. Watch what each motion sensor reads."
+  note="A drawing of the principle, with perfect sensors. The real ones drift and need calibrating."
+>
+  <svg class="drag" data-el="leg" viewBox="0 0 640 456" role="img" aria-label="Side view of a leg in the sleeve, with one motion sensor above the knee and one below.">
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path data-el="limb" stroke="#1d2125" stroke-width="74"></path>
+      <path data-el="limb-in" stroke="#a9b2b9" stroke-width="68"></path>
+      <path data-el="sleeve" stroke="#1d2125" stroke-width="82" stroke-linecap="butt"></path>
+      <path data-el="sleeve-in" stroke="#f8f9fa" stroke-width="76" stroke-linecap="butt"></path>
+      <path data-el="guide" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="8 7" stroke-linecap="butt"></path>
+      <path data-el="arc" stroke="var(--mould)" stroke-width="7" stroke-linecap="butt"></path>
+    </g>
+    <circle data-el="patella" r="19" fill="none" stroke="#1d2125" stroke-width="6"></circle>
+    <g data-el="top"><rect x="-21" y="-29" width="42" height="58" rx="3" fill="var(--series)" stroke="#1d2125" stroke-width="3"></rect><path d="M0-17V17" stroke="#fff" stroke-width="4"></path></g>
+    <g data-el="low"><rect x="-21" y="-29" width="42" height="58" rx="3" fill="var(--series)" stroke="#1d2125" stroke-width="3"></rect><path d="M0-17V17" stroke="#fff" stroke-width="4"></path></g>
+  </svg>
+
+  <Fragment slot="controls">
+    <div class="demo-fields">
+      <Slider name="bend" label="Bend the knee" min={0} max={130} value={35} shown="35°" />
+      <Slider name="lift" label="Lift the thigh" min={0} max={90} value={20} shown="20°" />
+    </div>
+    <dl class="readouts">
+      <div><dt>Upper sensor tilt</dt><dd data-el="up-out">20°</dd></div>
+      <div><dt>Lower sensor tilt</dt><dd data-el="low-out">−15°</dd></div>
+      <div><dt>Knee angle, the difference</dt><dd data-el="knee-out">35°</dd></div>
+      <div><dt>Range you’ve covered</dt><dd data-el="range">0°</dd></div>
+    </dl>
+    <p class="say">
+      Lift the thigh without bending the knee: both sensors change, and the knee angle doesn’t. That is why
+      the sleeve needs two of them.
+    </p>
+  </Fragment>
+</Demo>
+
+<script>
+  import { clamp, demo, el, input, onDrag, rad, svgPoint } from '../../scripts/demo';
+
+  demo('knee', (root) => {
+    const leg = el<SVGSVGElement>(root, 'leg');
+    const bend = input(root, 'bend');
+    const lift = input(root, 'lift');
+    const HIP = { x: 230, y: 40 };
+    const THIGH = 190;
+    const SHANK = 185;
+    let lo = Infinity;
+    let hi = -Infinity;
+    const signed = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))}°`;
+
+    function draw() {
+      const flex = Number(bend.value);
+      const up = Number(lift.value);
+      const low = up - flex;
+      const dir = (deg: number) => ({ x: Math.sin(rad(deg)), y: Math.cos(rad(deg)) });
+      const t = dir(up);
+      const s = dir(low);
+      const K = { x: HIP.x + t.x * THIGH, y: HIP.y + t.y * THIGH };
+      const on = (p: { x: number; y: number }, d: { x: number; y: number }, r: number) =>
+        `${(p.x + d.x * r).toFixed(1)} ${(p.y + d.y * r).toFixed(1)}`;
+      const limb = `M${on(HIP, t, 0)}L${on(K, t, 0)}L${on(K, s, SHANK)}`;
+      const sleeve = `M${on(K, t, -112)}L${on(K, t, 0)}L${on(K, s, 108)}`;
+      for (const n of ['limb', 'limb-in']) el(root, n).setAttribute('d', limb);
+      for (const n of ['sleeve', 'sleeve-in']) el(root, n).setAttribute('d', sleeve);
+      const place = (n: string, d: { x: number; y: number }, r: number, deg: number) =>
+        el(root, n).setAttribute('transform', `translate(${on(K, d, r)}) rotate(${-deg})`);
+      place('top', t, -72, up);
+      place('low', s, 70, low);
+      // Kneecap sits on the front of the joint, halfway through the bend.
+      const f = dir((up + low) / 2 + 90);
+      const cap = el(root, 'patella');
+      cap.setAttribute('cx', String(K.x + f.x * 14));
+      cap.setAttribute('cy', String(K.y + f.y * 14));
+      // Angle between the line of the thigh, carried on, and the shank.
+      el(root, 'guide').setAttribute('d', `M${on(K, t, 40)}L${on(K, t, 158)}`);
+      el(root, 'arc').setAttribute(
+        'd',
+        flex > 1 ? `M${on(K, t, 128)}A128 128 0 0 1 ${on(K, s, 128)}` : '',
+      );
+
+      lo = Math.min(lo, flex);
+      hi = Math.max(hi, flex);
+      el(root, 'bend-out').textContent = `${flex}°`;
+      el(root, 'lift-out').textContent = `${up}°`;
+      el(root, 'up-out').textContent = signed(up);
+      el(root, 'low-out').textContent = signed(low);
+      el(root, 'knee-out').textContent = `${flex}°`;
+      el(root, 'range').textContent = hi > lo ? `${lo}° to ${hi}°` : `${lo}°`;
+    }
+
+    onDrag(leg, (e) => {
+      const p = svgPoint(leg, e);
+      const up = Number(lift.value);
+      const K = { x: HIP.x + Math.sin(rad(up)) * THIGH, y: HIP.y + Math.cos(rad(up)) * THIGH };
+      let low = (Math.atan2(p.x - K.x, p.y - K.y) * 180) / Math.PI;
+      if (low > up + 40) low -= 360;
+      bend.value = String(Math.round(clamp(up - low, 0, 130)));
+      draw();
+    });
+    bend.addEventListener('input', draw);
+    lift.addEventListener('input', draw);
+    draw();
+  });
+</script>

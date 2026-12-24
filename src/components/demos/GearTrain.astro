@@ -1,0 +1,124 @@
+---
+/** Baja: a chain stage and a gear stage, and what the tooth counts do. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="train"
+  title="Change the tooth counts"
+  hint="A bigger second wheel turns slower and pushes harder. Two stages multiply."
+  note="Pick any numbers you like: these are examples, not the team’s gearbox. Losses are ignored."
+>
+  <svg data-el="view" viewBox="0 0 640 330" role="img" aria-label="A small sprocket drives a larger one by chain. A pinion on the same shaft drives a large gear."></svg>
+  <Fragment slot="controls">
+    <div class="demo-fields">
+      <Slider name="t1" label="Input sprocket" min={10} max={20} value={12} shown="12 teeth" />
+      <Slider name="t2" label="Driven sprocket" min={16} max={36} value={24} shown="24 teeth" />
+      <Slider name="t3" label="Pinion" min={12} max={22} value={15} shown="15 teeth" />
+      <Slider name="t4" label="Output gear" min={24} max={48} value={40} shown="40 teeth" />
+    </div>
+    <dl class="readouts">
+      <div><dt>Total reduction</dt><dd data-el="total"></dd></div>
+      <div><dt>For 1,000 rpm in</dt><dd data-el="rpm"></dd></div>
+      <div><dt>For 10 N·m in</dt><dd data-el="torque"></dd></div>
+    </dl>
+    <div class="buttons"><button class="button" type="button" data-el="run">Turn it</button></div>
+  </Fragment>
+</Demo>
+
+<script>
+  import { demo, el, input, still, svg } from '../../scripts/demo';
+
+  /** A simple straight-sided tooth outline. */
+  function gear(teeth: number, r: number, depth: number) {
+    let d = '';
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      const p = (Math.PI * 2) / teeth;
+      for (const [f, rr] of [[0, r - depth], [0.18, r + depth], [0.42, r + depth], [0.6, r - depth]] as const) {
+        const t = a + (f - 0.3) * p;
+        d += `${d ? 'L' : 'M'}${(Math.cos(t) * rr).toFixed(2)} ${(Math.sin(t) * rr).toFixed(2)}`;
+      }
+    }
+    return d + 'z';
+  }
+
+  demo('train', (root) => {
+    const view = el<SVGSVGElement>(root, 'view');
+    const names = ['t1', 't2', 't3', 't4'];
+    const sliders = names.map((n) => input(root, n));
+    const run = el<HTMLButtonElement>(root, 'run');
+    const chain = svg('path', { fill: 'none', stroke: 'var(--ink)', 'stroke-width': 7, 'stroke-dasharray': '9 4.2' });
+    const wheels = ['#d5dbdf', '#d5dbdf', 'var(--mould)', 'var(--series)'].map((fill) => {
+      const g = svg('g');
+      g.append(
+        svg('path', { fill, stroke: '#1d2125', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }),
+        svg('path', { fill: 'none', stroke: '#1d2125', 'stroke-width': 3 }),
+        svg('circle', { r: 8, fill: '#1d2125' }),
+      );
+      return g;
+    });
+    view.append(chain, wheels[1], wheels[0], wheels[3], wheels[2]);
+    let turn = 0;
+    let on = false;
+    let last = 0;
+
+    function draw() {
+      const [a, b, p, q] = sliders.map((s) => Number(s.value));
+      const M = 3.05; // radius per tooth
+      const r = [a * M * 0.92, b * M * 0.92, p * M * 0.92, q * M * 0.92];
+      const y = 165;
+      const xs = [92, 272, 272, 272 + r[2] + r[3] + 1];
+      // Rotation of each shaft. The gear pair reverses, and meshes half a tooth over.
+      const spin = [turn, (turn * a) / b, (turn * a) / b, (-turn * a * p) / (b * q)];
+      const mesh = 180 - 180 / q + ((spin[2] * 0) as number);
+      wheels.forEach((g, i) => {
+        const t = [a, b, p, q][i];
+        const [shape, arm] = g.children;
+        shape.setAttribute('d', gear(t, r[i], i < 2 ? 4 : 3.6));
+        arm.setAttribute('d', `M0 0H${(r[i] * 0.7).toFixed(1)}`);
+        g.setAttribute('transform', `translate(${xs[i]} ${y}) rotate(${(spin[i] + (i === 3 ? mesh : 0)).toFixed(2)})`);
+      });
+      const dx = xs[1] - xs[0];
+      const f = Math.asin((r[1] - r[0]) / dx);
+      const R0 = r[0] + 1;
+      const R1 = r[1] + 1;
+      const s = Math.sin(f);
+      const k = Math.cos(f);
+      chain.setAttribute(
+        'd',
+        `M${xs[0] - s * R0} ${y - k * R0}L${xs[1] - s * R1} ${y - k * R1}A${R1} ${R1} 0 1 1 ${xs[1] - s * R1} ${y + k * R1}L${xs[0] - s * R0} ${y + k * R0}A${R0} ${R0} 0 0 1 ${xs[0] - s * R0} ${y - k * R0}z`,
+      );
+      chain.setAttribute('stroke-dashoffset', String((-turn * Math.PI * r[0]) / 180));
+
+      const ratio = (b / a) * (q / p);
+      [a, b, p, q].forEach((t, i) => (el(root, `${names[i]}-out`).textContent = `${t} teeth`));
+      el(root, 'total').textContent = `${ratio.toFixed(2)}:1`;
+      el(root, 'rpm').textContent = `${Math.round(1000 / ratio).toLocaleString('en-CA')} rpm`;
+      el(root, 'torque').textContent = `${(10 * ratio).toFixed(0)} N·m`;
+    }
+    function frame(now: number) {
+      if (!on) return;
+      turn += Math.min((now - last) / 1000, 0.05) * 70;
+      last = now;
+      draw();
+      requestAnimationFrame(frame);
+    }
+    function set(next: boolean) {
+      on = next;
+      run.textContent = on ? 'Stop' : 'Turn it';
+      last = performance.now();
+      if (on) requestAnimationFrame(frame);
+    }
+    sliders.forEach((s) => s.addEventListener('input', draw));
+    run.addEventListener('click', () => {
+      if (still()) {
+        turn += 45;
+        draw();
+      } else set(!on);
+    });
+    new IntersectionObserver(([e]) => !e.isIntersecting && on && set(false)).observe(view);
+    draw();
+  });
+</script>

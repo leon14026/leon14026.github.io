@@ -1,0 +1,103 @@
+---
+/** Rover arm page: plug the USB in by moving one joint at a time. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="joints"
+  title="Plug it in, one joint at a time"
+  hint="On the home page the arm works out its own joint angles. Here you set them. Line the stick up with the port and push it in."
+  note="A drawing I made for this site, not the rover’s control software."
+>
+  <div class="ground">
+    <canvas data-el="view" role="img" aria-label="Rover arm holding a USB stick next to a box with a USB port."></canvas>
+  </div>
+  <Fragment slot="controls">
+    <div class="demo-fields">
+      <Slider name="j-shoulder" label="Shoulder" min={92} max={200} step={0.5} value={104} shown="104°" />
+      <Slider name="j-elbow" label="Elbow" min={0} max={140} step={0.5} value={78} shown="78°" />
+      <Slider name="j-wrist" label="Wrist" min={-90} max={90} step={0.5} value={8} shown="8°" />
+    </div>
+    <p class="say" data-el="say" aria-live="polite"></p>
+    <div class="buttons">
+      <button class="button" type="button" data-el="show">Show me</button>
+      <button class="button" type="button" data-el="reset">Start over</button>
+    </div>
+  </Fragment>
+</Demo>
+
+<style>
+  .ground {
+    background: var(--mould);
+  }
+  .ground canvas {
+    aspect-ratio: 900 / 680;
+    max-height: 32rem;
+  }
+</style>
+
+<script>
+  import { demo, el, input, tween } from '../../scripts/demo';
+  import { jointArm } from '../../scripts/arm';
+
+  demo('joints', (root) => {
+    const names = ['j-shoulder', 'j-elbow', 'j-wrist'];
+    const sliders = names.map((n) => input(root, n));
+    const say = el(root, 'say');
+    const arm = jointArm(el<HTMLCanvasElement>(root, 'view'));
+    if (!arm) return;
+    const START = sliders.map((s) => Number(s.value));
+    let good = [...START];
+
+    function draw() {
+      const now = sliders.map((s) => Number(s.value));
+      const r = arm!.pose(now[0], now[1], now[2]);
+      if (r.hit) {
+        // Undo the move that ran into something.
+        sliders.forEach((s, i) => (s.value = String(good[i])));
+        arm!.pose(good[0], good[1], good[2]);
+        say.textContent = 'That would hit something. Back off and come at it another way.';
+        return;
+      }
+      good = now;
+      names.forEach((n, i) => (el(root, `${n}-out`).textContent = `${Math.round(now[i])}°`.replace('-', '−')));
+      say.textContent = r.plugged
+        ? 'In. Every joint moves the tip and turns it, so you have to keep correcting. That is why arms are usually driven by where the tip should go.'
+        : Math.abs(r.tilt) > 6
+          ? `The stick is ${Math.round(Math.abs(r.tilt))}° off level.`
+          : Math.abs(r.up) > 9
+            ? `Level, but ${Math.abs(r.up) < 40 ? 'a little' : 'well'} too ${r.up > 0 ? 'high' : 'low'}.`
+            : 'Lined up. Push it in.';
+    }
+    let stop = () => {};
+    sliders.forEach((s) =>
+      s.addEventListener('input', () => {
+        stop();
+        draw();
+      }),
+    );
+    /** Moves above the line of the port, then straight in. */
+    function show() {
+      stop();
+      const set = (v: number[]) => {
+        sliders.forEach((s, i) => (s.value = String(v[i])));
+        draw();
+      };
+      const from = sliders.map((s) => Number(s.value));
+      const ready = arm!.level(arm!.port + 110);
+      stop = tween(0, 1, 1300, (t) => {
+        set(from.map((v, i) => v + (ready[i] - v) * t));
+        if (t === 1) stop = tween(110, 0, 1100, (x) => set(arm!.level(arm!.port + x)));
+      });
+    }
+    el(root, 'show').addEventListener('click', show);
+    el(root, 'reset').addEventListener('click', () => {
+      stop();
+      sliders.forEach((s, i) => (s.value = String(START[i])));
+      good = [...START];
+      draw();
+    });
+    draw();
+  });
+</script>

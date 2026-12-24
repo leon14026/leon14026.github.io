@@ -178,6 +178,8 @@ One or two honest lessons.
 - [x] Write the software and data case studies from each repo's README and code
 - [x] About page: bio, skills, awards, certifications
 - [x] Add the resume PDF to `public/` (no phone number, because the repo is public)
+- [x] Interactive demos on 13 case studies, picture zoom, project search, and live tools inside the page
+- [ ] 3D model viewers, once there are STEP or GLB exports to show
 - [ ] Clear the `TODO(Leon)` notes in the case studies as the documents arrive
 - [ ] Give Quantum-FEA a case study when it has results (one line on /projects/ for now)
 

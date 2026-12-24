@@ -11,13 +11,19 @@ tools: [CES EduPack, ANSYS, ISO 13485, ISO 14971, Design FMEA, ESP32, MyoWare 2.
 cover: ./images/knee-sleeve/prototype.jpg
 coverAlt: "The white prototype sleeve worn on a leg, with a green circuit board strapped above the knee and wires to the sensors."
 coverCaption: "The prototype with its electronics on the outside. The team placed 5th of 10 universities."
+try: { id: knee, label: "Bend the knee" }
 ---
+
+import Knee from '../../components/demos/Knee.astro';
+import Matrix from '../../components/demos/Matrix.astro';
 
 After ACL reconstruction, someone has to decide when a patient is ready for the next stage of rehab. Move on too early and the knee can be injured again. The sleeve gives that decision some numbers: how hard the muscles are working and how far the knee is bending, compared with the healthy leg.
 
 ## What’s in it
 
 Two muscle sensors sit over the vastus medialis (front of the thigh) and the biceps femoris (back). Two motion sensors, one above the knee and one below, work together to measure the joint angle. A pair of ESP32 boards sends the data over Wi-Fi to a web dashboard that shows range of motion and muscle activation.
+
+<Knee />
 
 <Figures>
   <Figure name="knee-sleeve/sketch" alt="Hand-drawn front and side views of the knee sleeve with dimension notes." caption="Early sketch of the sleeve, front and side." />
@@ -28,11 +34,7 @@ Two muscle sensors sit over the vastus medialis (front of the thigh) and the bic
 
 **Slits instead of pockets.** The sensors have to press on bare skin and stay there. The team scored three ways to hold them:
 
-| Criterion | Weight | Pockets | Slits | Conductive fibre |
-| --- | --- | --- | --- | --- |
-| Signal quality | 5 | 2 | 4 | 4 |
-| Skin contact | 3 | 2 | 4 | 3 |
-| Freedom to move | 3 | 3 | 4 | 2 |
+<Matrix />
 
 **Neoprene at the kneecap, TPU at the sides.** CES EduPack pointed to printed TPU for both supports. Once printed, TPU was too stiff to be comfortable at the kneecap over a long day, so that support became neoprene. At the sides the stiffness helps, because the stays are there to stop the knee bending sideways.
 

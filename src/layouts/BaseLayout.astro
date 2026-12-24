@@ -84,7 +84,16 @@ const year = new Date().getFullYear();
       <div class="wrap footer-inner">
         <h2>Get in touch</h2>
         <div>
-          {contact.email && <p class="email"><a href={`mailto:${contact.email}`}>{contact.email}</a></p>}
+          {
+            contact.email && (
+              <p class="email">
+                <a href={`mailto:${contact.email}`}>{contact.email}</a>
+                <button type="button" class="copy" data-copy={contact.email} hidden>
+                  Copy
+                </button>
+              </p>
+            )
+          }
           <ul>
             {contact.linkedin && <li><a href={contact.linkedin} rel="me">LinkedIn</a></li>}
             {contact.github && <li><a href={contact.github} rel="me">GitHub</a></li>}
@@ -108,7 +117,22 @@ const year = new Date().getFullYear();
         try {
           localStorage.setItem('theme', next);
         } catch {}
+        document.dispatchEvent(new Event('themechange'));
       });
+
+      const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+      if (copy && navigator.clipboard) {
+        copy.hidden = false;
+        copy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(copy.dataset.copy ?? '');
+            copy.textContent = 'Copied';
+          } catch {
+            copy.textContent = 'Select it to copy';
+          }
+          setTimeout(() => (copy.textContent = 'Copy'), 2500);
+        });
+      }
     </script>
 
     <style>
@@ -185,6 +209,22 @@ const year = new Date().getFullYear();
         letter-spacing: -0.015em;
         line-height: 1.2;
         overflow-wrap: anywhere;
+      }
+      .copy {
+        margin-left: 0.6rem;
+        padding: 0.3rem 0.7rem;
+        border: 1.5px solid var(--ink);
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 0.95rem;
+        letter-spacing: 0;
+        vertical-align: middle;
+        cursor: pointer;
+      }
+      .copy:hover {
+        background: var(--ink);
+        color: var(--ground);
       }
       .footer-inner ul {
         display: flex;

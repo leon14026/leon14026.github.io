@@ -1,0 +1,209 @@
+---
+/** Jog the router's four axes, or draw on the stock. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="cnc"
+  title="Drive the router"
+  hint="Drag across the stock to cut a line in it, or move one axis at a time."
+  note="The bed and the gear reductions are from the design. The machine is drawn simplified."
+>
+  <canvas class="drag" data-el="view" role="img" aria-label="Drawing of the router with its bed, gantry and spindle."></canvas>
+  <Fragment slot="controls">
+    <div class="demo-fields">
+      <Slider name="cnc-x" label="X, spindle" min={0} max={48} step={0.5} value={30} />
+      <Slider name="cnc-y" label="Y, gantry" min={0} max={24} step={0.5} value={10} />
+      <Slider name="cnc-z" label="Z, height" min={0} max={5} step={0.25} value={3} />
+      <Slider name="cnc-a" label="4th axis, tilt" min={-45} max={45} value={0} />
+    </div>
+    <p class="say" data-el="say" aria-live="polite"></p>
+    <div class="buttons"><button class="button" type="button" data-el="clear">New stock</button></div>
+  </Fragment>
+</Demo>
+
+<script>
+  import { clamp, demo, el, input, onDrag, onWidth, rad } from '../../scripts/demo';
+
+  const facts: Record<string, string> = {
+    'cnc-x': 'X has a 5:1 reduction. It only moves the spindle, over 4 feet, so it can be quick.',
+    'cnc-y': 'Y has a 10:1 reduction. It moves the whole gantry, over 2 feet.',
+    'cnc-z': 'Z has a 20:1 reduction. At zero the tool touches the stock and cuts.',
+    'cnc-a': 'The 4th axis has a 50:1 reduction, because tilting the spindle needs torque more than speed.',
+  };
+
+  demo('cnc', (root) => {
+    const view = el<HTMLCanvasElement>(root, 'view');
+    const c = view.getContext('2d');
+    if (!c) return;
+    const names = ['cnc-x', 'cnc-y', 'cnc-z', 'cnc-a'];
+    const sliders = names.map((n) => input(root, n));
+    const say = el(root, 'say');
+    say.textContent = 'Four axes, each with a gear reduction matched to what it has to move. Try one.';
+    type P3 = [number, number, number];
+    let cuts: [number, number][][] = [];
+    let k = 1;
+    let ox = 0;
+    let oy = 0;
+    const TOP = 1; // top of the stock, in inches above the bed
+
+    const at = ([x, y, z]: P3): [number, number] => [
+      ox + (x * 0.9 - y * 0.62) * k,
+      oy + (x * 0.2 + y * 0.42 - z * 0.95) * k,
+    ];
+    /** The point on top of the stock under a screen position. */
+    function under(px: number, py: number) {
+      const u = (px - ox) / k;
+      const v = (py - oy) / k + TOP * 0.95;
+      const det = 0.9 * 0.42 + 0.62 * 0.2;
+      return { x: (u * 0.42 + v * 0.62) / det, y: (0.9 * v - 0.2 * u) / det };
+    }
+
+    function face(points: P3[], fill: string, line = '#1d2125') {
+      c!.beginPath();
+      points.forEach((p, i) => (i ? c!.lineTo(...at(p)) : c!.moveTo(...at(p))));
+      c!.closePath();
+      c!.fillStyle = fill;
+      c!.fill();
+      c!.strokeStyle = line;
+      c!.stroke();
+    }
+    /** A box, drawn as its top and the two sides that face the viewer. */
+    function box(x: number, y: number, z: number, w: number, d: number, h: number, [a, b, s]: string[]) {
+      face([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], b);
+      face([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], s);
+      face([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], a);
+    }
+    const alu = ['#dfe4e8', '#b4bdc4', '#98a2aa'];
+    const dark = ['#59626b', '#343a41', '#262b30'];
+    const blue = ['#5f8fdc', '#2a5fb8', '#1d4e9e'];
+
+    function draw() {
+      const [X, Y, Z, A] = sliders.map((s) => Number(s.value));
+      const dpr = view.width / view.clientWidth || 1;
+      c!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c!.clearRect(0, 0, view.clientWidth, view.clientHeight);
+      c!.lineWidth = 1.5;
+      c!.lineJoin = 'round';
+      c!.lineCap = 'round';
+
+      box(-3, -2, -2.4, 54, 28, 2.4, alu);
+      c!.strokeStyle = '#8b959d';
+      for (let y = 1; y < 26; y += 3) {
+        c!.beginPath();
+        c!.moveTo(...at([-3, y, 0]));
+        c!.lineTo(...at([51, y, 0]));
+        c!.stroke();
+      }
+      box(4, 2, 0, 40, 20, TOP, ['#f8f9fa', '#d9dee2', '#c3cad0']);
+      c!.save();
+      c!.beginPath();
+      ([[4, 2], [44, 2], [44, 22], [4, 22]] as const).forEach(([x, y], i) =>
+        i ? c!.lineTo(...at([x, y, TOP])) : c!.moveTo(...at([x, y, TOP])),
+      );
+      c!.clip();
+      c!.strokeStyle = '#f4561c';
+      c!.lineWidth = Math.max(2.5, k * 0.55);
+      for (const line of cuts) {
+        c!.beginPath();
+        line.forEach(([x, y], i) => (i ? c!.lineTo(...at([x, y, TOP])) : c!.moveTo(...at([x, y, TOP]))));
+        if (line.length === 1) c!.lineTo(...at([line[0][0] + 0.01, line[0][1], TOP]));
+        c!.stroke();
+      }
+      c!.restore();
+      c!.lineWidth = 1.5;
+
+      // Gantry: far post, beam, near post. The tool hangs on the near face of the beam.
+      const back = Y - 6;
+      box(-2.5, back, 0, 2, 3, 14, dark);
+      box(-2.5, back, 11, 53, 2.6, 3.4, alu);
+      box(48.5, back, 0, 2, 3, 14, dark);
+      // Carriage, then the spindle, which pivots in the plane of the gantry.
+      const reach = 9;
+      const px = X - Math.sin(rad(A)) * reach;
+      const pz = TOP + Z + Math.cos(rad(A)) * reach;
+      box(px - 2.4, Y - 3.4, pz - 2, 4.8, 2.2, 7, blue);
+      const along = (r: number, side: number): P3 => [
+        px + Math.sin(rad(A)) * r + Math.cos(rad(A)) * side,
+        Y - 0.4,
+        pz - Math.cos(rad(A)) * r + Math.sin(rad(A)) * side,
+      ];
+      face([along(-2.4, -1.5), along(-2.4, 1.5), along(5.6, 1.5), along(5.6, -1.5)], '#343a41');
+      face([along(5.6, -0.8), along(5.6, 0.8), along(6.9, 0.6), along(6.9, -0.6)], '#dfe4e8');
+      const a = at(along(6.9, 0));
+      const b = at([X, Y - 0.4, TOP + Z]);
+      c!.beginPath();
+      c!.moveTo(...a);
+      c!.lineTo(...b);
+      c!.strokeStyle = '#1d2125';
+      c!.lineWidth = Math.max(2, k * 0.35);
+      c!.stroke();
+      if (Z === 0) {
+        c!.beginPath();
+        c!.arc(...at([X, Y - 0.4, TOP]), Math.max(4, k * 0.7), 0, Math.PI * 2);
+        c!.lineWidth = 2;
+        c!.strokeStyle = '#f4561c';
+        c!.stroke();
+      }
+      const units = [`${X}″`, `${Y}″`, Z ? `${Z}″ up` : 'Cutting', `${A}°`.replace('-', '−')];
+      names.forEach((n, i) => (el(root, `${n}-out`).textContent = units[i]));
+    }
+
+    function mark(start = false) {
+      const [X, Y, Z] = sliders.map((s) => Number(s.value));
+      if (Z !== 0) return;
+      if (start || !cuts.length) cuts.push([]);
+      cuts[cuts.length - 1].push([X, Y - 0.4]);
+      if (cuts.length > 60) cuts = cuts.slice(-60);
+    }
+
+    sliders.forEach((s, i) =>
+      s.addEventListener('input', () => {
+        say.textContent = facts[names[i]];
+        mark(i === 2);
+        draw();
+      }),
+    );
+    let fresh = true;
+    let before = '3';
+    onDrag(
+      view,
+      (e) => {
+        const r = view.getBoundingClientRect();
+        const p = under(e.clientX - r.left, e.clientY - r.top);
+        if (fresh) before = sliders[2].value === '0' ? '3' : sliders[2].value;
+        sliders[2].step = 'any';
+        sliders[0].step = 'any';
+        sliders[1].step = 'any';
+        sliders[0].value = clamp(p.x, 0, 48).toFixed(1);
+        sliders[1].value = clamp(p.y + 0.4, 0, 24).toFixed(1);
+        sliders[2].value = '0';
+        mark(fresh);
+        fresh = false;
+        say.textContent = 'Cutting. X and Y move together to follow your line.';
+        draw();
+      },
+      () => {
+        fresh = true;
+        sliders[2].value = before;
+        draw();
+      },
+    );
+    el(root, 'clear').addEventListener('click', () => {
+      cuts = [];
+      draw();
+    });
+    onWidth(view, (w) => {
+      const h = Math.round(Math.min(Math.max(w * 0.6, 250), 460));
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      view.style.height = `${h}px`;
+      view.width = w * dpr;
+      view.height = h * dpr;
+      k = Math.min(w / 68, h / 40);
+      ox = w / 2 - (24 * 0.9 - 12 * 0.62) * k;
+      oy = h / 2 - (24 * 0.2 + 12 * 0.42 - 6.4) * k;
+      draw();
+    });
+  });
+</script>

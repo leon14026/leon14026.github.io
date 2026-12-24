@@ -1,0 +1,123 @@
+---
+/** GazePrompter's idea, with the pointer standing in for your eyes. */
+import { Image } from 'astro:assets';
+import Demo from './Demo.astro';
+import gripper from '../../content/projects/images/rover-arm/gripper.jpg';
+import finger from '../../content/projects/images/rover-arm/usb-finger-cad.jpg';
+const lines = [
+  'Good morning. Today I’m showing you how the rover arm holds a USB stick.',
+  'On the left is the gripper with the stick in place.',
+  'On the right is the finger we made for that one job.',
+  'Any questions so far?',
+];
+---
+
+<Demo
+  kind="gaze"
+  title="Look somewhere else"
+  hint="Your mouse or finger stands in for your eyes. Rest it anywhere on the slide and the script comes to you."
+  note="Only the idea. The real app follows your eyes through the webcam and scrolls as you speak."
+>
+  <div class="slide" data-el="slide">
+    <div class="half"><Image src={gripper} alt="" widths={[400, 700]} sizes="24rem" /><p>The gripper</p></div>
+    <div class="half"><Image src={finger} alt="" widths={[400, 520]} sizes="24rem" /><p>The finger</p></div>
+    <div class="script" data-el="script" data-lines={JSON.stringify(lines)}>
+      <p data-el="line">{lines[0]}</p>
+    </div>
+  </div>
+  <Fragment slot="controls">
+    <div class="buttons">
+      <button class="button" type="button" data-el="next">Next line</button>
+    </div>
+    <p class="say">It only moves when you settle somewhere new, so the words hold still while you read them.</p>
+  </Fragment>
+</Demo>
+
+<style>
+  .slide {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    padding: 1.25rem;
+    overflow: hidden;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  .half {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+  }
+  .half :global(img) {
+    width: 100%;
+    height: clamp(10rem, 30vw, 17rem);
+    object-fit: cover;
+  }
+  .half p {
+    color: var(--steel);
+    font-weight: 600;
+  }
+  .script {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: min(17rem, 62%);
+    padding: 0.8rem 1rem;
+    background: var(--bench);
+    color: var(--on-bench);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .script {
+      transition: transform 0.45s cubic-bezier(0.3, 0.1, 0.2, 1);
+    }
+  }
+</style>
+
+<script>
+  import { clamp, demo, el } from '../../scripts/demo';
+
+  demo('gaze', (root) => {
+    const slide = el(root, 'slide');
+    const script = el(root, 'script');
+    const line = el(root, 'line');
+    const lines: string[] = JSON.parse(script.dataset.lines!);
+    let look = { x: 0.5, y: 0.8 };
+    let shown = { x: 0.5, y: 0.8 };
+    let n = 0;
+    let timer = 0;
+
+    function place() {
+      const w = slide.clientWidth;
+      const h = slide.clientHeight;
+      const x = clamp(shown.x * w - script.offsetWidth / 2, 12, w - script.offsetWidth - 12);
+      const y = clamp(shown.y * h - script.offsetHeight / 2, 12, h - script.offsetHeight - 12);
+      script.style.transform = `translate(${x}px, ${y}px)`;
+    }
+    function see(e: PointerEvent, wait: number) {
+      const r = slide.getBoundingClientRect();
+      look = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const box = script.getBoundingClientRect();
+        const inside = e.clientX > box.left - 24 && e.clientX < box.right + 24 && e.clientY > box.top - 24 && e.clientY < box.bottom + 24;
+        if (inside) return; // still reading
+        shown = look;
+        place();
+      }, wait);
+    }
+    slide.addEventListener('pointermove', (e) => see(e, 220));
+    slide.addEventListener('pointerdown', (e) => see(e, 0));
+    el(root, 'next').addEventListener('click', () => {
+      n = (n + 1) % lines.length;
+      line.textContent = lines[n];
+      place();
+    });
+    new ResizeObserver(place).observe(slide);
+    place();
+  });
+</script>

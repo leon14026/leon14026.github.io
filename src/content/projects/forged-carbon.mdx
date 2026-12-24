@@ -11,7 +11,11 @@ tools: [Fusion 360, 3D printed moulds, Chopped carbon fibre, Epoxy, Strain gauge
 cover: ./images/forged-carbon/arm-part.jpg
 coverAlt: "A black forged carbon arm part with visible fibre flakes, holding a blue motor."
 coverCaption: "A forged carbon part on the arm, with its motor fitted."
+try: { id: mould, label: "Press a part" }
 ---
+
+import Mould from '../../components/demos/Mould.astro';
+import Gauge from '../../components/demos/Gauge.astro';
 
 Forged carbon starts as short chopped fibres mixed with resin instead of woven sheets. Pressed in a closed mould, it can take shapes that would be slow to lay up by hand, which suits the brackets and joints on a rover arm.
 
@@ -25,6 +29,8 @@ The base is split in two and bolted together, with a separate pin that forms the
   <Figure name="forged-carbon/mould-closed" alt="CAD model of the closed square mould with its piston inserted." caption="Closed, with the piston in." />
   <Figure name="forged-carbon/mould-open" alt="CAD model of the mould with its two base halves separated around a centre pin." caption="Open: two halves and a centre pin." />
 </Figures>
+
+<Mould />
 
 ## Making a part
 
@@ -43,6 +49,8 @@ No data sheet covers parts pressed in our own moulds, so simulations of the 2026
 - **What to measure:** Poisson’s ratio and tensile strength, on samples cut to the ASTM standards for composites (D3039 for tension, D7264 for bending, D2344 for short-beam shear, and others).
 - **How:** 350 Ω strain gauges, single-axis for strain along the part and stacked rosettes for Poisson’s ratio, in a Wheatstone bridge read by an Arduino Mega through a 20-bit amplifier board.
 - **What needs the most care:** the bond. Much of the method is about cleaning, roughening and gluing, because a poorly bonded gauge doesn’t stretch with the part.
+
+<Gauge />
 
 {/* TODO(Leon): add the measured values (Poisson's ratio, tensile strength) and a photo of a gauged sample if you have them. */}
 {/* TODO(Leon): the dates are your RSX role dates. Change them if this work was shorter. */}

@@ -11,7 +11,9 @@
   --steel: #56616b;
   --line: #c9cfd4;
   --plate: #e4e9ec;
+  --stage: #e4e9ec;
   --link: #1d4e9e;
+  --series: #1d4e9e;
   --mould: #f4561c;
   --on-mould: #1d2125;
   --bench: #1d2125;
@@ -22,22 +24,26 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --series: #5b8fe0;
   --ground: #181b1f;
   --ink: #e8ecef;
   --steel: #a1acb5;
   --line: #373e46;
   --plate: #23282e;
+  --stage: #4b5560;
   --link: #9dbdf2;
   --bench: #0f1114;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
+    --series: #5b8fe0;
     --ground: #181b1f;
     --ink: #e8ecef;
     --steel: #a1acb5;
     --line: #373e46;
     --plate: #23282e;
+  --stage: #4b5560;
     --link: #9dbdf2;
     --bench: #0f1114;
   }
@@ -132,6 +138,17 @@ a:hover {
 }
 .skip-link:focus {
   top: 1rem;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[hidden] {
+  display: none !important;
 }
 .quiet {
   color: var(--steel);

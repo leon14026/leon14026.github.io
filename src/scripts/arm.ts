@@ -35,23 +35,38 @@ const C = {
 
 type Point = { x: number; y: number };
 
-export function mountArm(canvas: HTMLCanvasElement, onPlug: (plugged: boolean) => void) {
+interface Pose {
+  /** Angle of the first link, the second link and the gripper, in canvas radians. */
+  a: number;
+  b: number;
+  tilt: number;
+}
+
+/** Joint angles that put the end of the plug at `tip`. */
+function solve(tip: Point, tilt: number): Pose {
+  const wrist = { x: tip.x + Math.cos(tilt) * TOOL, y: tip.y + Math.sin(tilt) * TOOL };
+  const ex = wrist.x - SHOULDER.x;
+  const ey = wrist.y - SHOULDER.y;
+  const d = Math.min(Math.max(Math.hypot(ex, ey), 60), L1 + L2 - 2);
+  const a = Math.atan2(ey, ex) + Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
+  const elbow = elbowAt(a);
+  return { a, b: Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x), tilt };
+}
+const elbowAt = (a: number): Point => ({
+  x: SHOULDER.x + Math.cos(a) * L1,
+  y: SHOULDER.y + Math.sin(a) * L1,
+});
+
+/** The canvas, its scale and all the drawing. `redraw` is called when the size changes. */
+function armView(canvas: HTMLCanvasElement, redraw: () => void) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const c = ctx;
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const carbon = forgedCarbon();
-  const pattern = c.createPattern(carbon, 'repeat')!;
-
+  const pattern = c.createPattern(forgedCarbon(), 'repeat')!;
   let scale = 1;
   let left = 0;
   let top = 0;
-  let tip: Point = { ...HOME };
-  let want: Point = { ...HOME };
-  let queue: Point[] = [];
   let plugged = false;
-  let running = false;
-  let last = 0;
 
   function resize() {
     const box = canvas.getBoundingClientRect();
@@ -63,94 +78,32 @@ export function mountArm(canvas: HTMLCanvasElement, onPlug: (plugged: boolean) =
     // Keep the arm on the right and standing on the bottom edge.
     left = (box.width - W * s) * dpr;
     top = (box.height - H * s) * dpr;
-    draw();
+    redraw();
   }
-
-  /** Where the tip may go for a wanted position: in reach, and never through the box. */
-  function allowed(p: Point): Point {
-    const near = p.x < PORT.x + 100 && Math.abs(p.y - PORT.y) < 58;
-    const inside = tip.x < PORT.x;
-    if (inside && !near) return { x: PORT.x + 14, y: PORT.y }; // back out straight first
-    if (near) {
-      const lined = Math.abs(tip.y - PORT.y) < 2.5;
-      if (p.x < PORT.x + 62) return { x: lined ? PORT.x - PLUG : PORT.x + 24, y: PORT.y };
-      return { x: Math.max(p.x, PORT.x + 10), y: PORT.y };
-    }
-    const y = Math.min(Math.max(p.y, 40), 540);
-    const right = 470 - Math.max(0, y - 380) * 0.9; // keep the wrist clear of the turret
-    return { x: Math.min(Math.max(p.x, PORT.x + 34), right), y };
+  function start() {
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    document.fonts?.ready.then(redraw);
   }
-
-  function step(now: number) {
-    const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
-    last = now;
-    const goal = allowed(want);
-    const k = still.matches ? 1 : 1 - Math.exp(-dt * 8);
-    tip = { x: tip.x + (goal.x - tip.x) * k, y: tip.y + (goal.y - tip.y) * k };
-    const left = Math.hypot(goal.x - tip.x, goal.y - tip.y);
-    if (left < 0.4) tip = goal;
-
-    const now_ = tip.x < PORT.x - PLUG + 3;
-    if (now_ !== plugged) {
-      plugged = now_;
-      onPlug(plugged);
-    }
-    draw();
-
-    const next = allowed(want);
-    const settled = left < 0.4 && Math.hypot(next.x - tip.x, next.y - tip.y) < 0.4;
-    if (settled && queue.length) want = queue.shift()!;
-    else if (settled) {
-      running = false;
-      return;
-    }
-    requestAnimationFrame(step);
-  }
-
-  function go(...points: Point[]) {
-    want = points[0];
-    queue = points.slice(1);
-    if (!running) {
-      running = true;
-      last = performance.now();
-      requestAnimationFrame(step);
-    }
-  }
-
-  function follow(e: PointerEvent) {
+  /** A pointer position in the design space. */
+  function toDesign(e: PointerEvent): Point {
     const box = canvas.getBoundingClientRect();
     const dpr = canvas.width / box.width;
-    go({
+    return {
       x: ((e.clientX - box.left) * dpr - left) / scale,
       y: ((e.clientY - box.top) * dpr - top) / scale,
-    });
+    };
   }
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' || e.buttons) follow(e);
-  });
-  canvas.addEventListener('pointerdown', follow);
 
-  // ---- drawing ----
-
-  function draw() {
+  function paint({ a, b, tilt }: Pose, isPlugged: boolean) {
+    plugged = isPlugged;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(scale, 0, 0, scale, left, top);
     c.lineJoin = 'round';
     c.lineCap = 'round';
-
-    // The gripper turns to face the port, and is level when it gets there.
-    const dx = tip.x - PORT.x;
-    const dy = tip.y - PORT.y;
-    const tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy, dx + 120) * Math.min(1, dx / 160)));
-    const wrist = { x: tip.x + Math.cos(tilt) * TOOL, y: tip.y + Math.sin(tilt) * TOOL };
-    const ex = wrist.x - SHOULDER.x;
-    const ey = wrist.y - SHOULDER.y;
-    const d = Math.min(Math.max(Math.hypot(ex, ey), 60), L1 + L2 - 2);
-    const a = Math.atan2(ey, ex) + Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d));
-    const elbow = { x: SHOULDER.x + Math.cos(a) * L1, y: SHOULDER.y + Math.sin(a) * L1 };
-    const b = Math.atan2(wrist.y - elbow.y, wrist.x - elbow.x);
-
+    const elbow = elbowAt(a);
+    const wrist = { x: elbow.x + Math.cos(b) * L2, y: elbow.y + Math.sin(b) * L2 };
     drawBase();
     drawBox();
     drawCable(elbow);
@@ -387,14 +340,140 @@ export function mountArm(canvas: HTMLCanvasElement, onPlug: (plugged: boolean) =
     c.restore();
   }
 
-  new ResizeObserver(resize).observe(canvas);
-  resize();
-  document.fonts?.ready.then(draw);
+  return { paint, toDesign, start };
+}
 
+export function mountArm(canvas: HTMLCanvasElement, onPlug: (plugged: boolean) => void) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let tip: Point = { ...HOME };
+  let want: Point = { ...HOME };
+  let queue: Point[] = [];
+  let plugged = false;
+  let running = false;
+  let last = 0;
+
+  const view = armView(canvas, draw);
+  if (!view) return null;
+
+  function draw() {
+    // The gripper turns to face the port, and is level when it gets there.
+    const dx = tip.x - PORT.x;
+    const dy = tip.y - PORT.y;
+    const tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy, dx + 120) * Math.min(1, dx / 160)));
+    view!.paint(solve(tip, tilt), plugged);
+  }
+
+  /** Where the tip may go for a wanted position: in reach, and never through the box. */
+  function allowed(p: Point): Point {
+    const near = p.x < PORT.x + 100 && Math.abs(p.y - PORT.y) < 58;
+    const inside = tip.x < PORT.x;
+    if (inside && !near) return { x: PORT.x + 14, y: PORT.y }; // back out straight first
+    if (near) {
+      const lined = Math.abs(tip.y - PORT.y) < 2.5;
+      if (p.x < PORT.x + 62) return { x: lined ? PORT.x - PLUG : PORT.x + 24, y: PORT.y };
+      return { x: Math.max(p.x, PORT.x + 10), y: PORT.y };
+    }
+    const y = Math.min(Math.max(p.y, 40), 540);
+    const right = 470 - Math.max(0, y - 380) * 0.9; // keep the wrist clear of the turret
+    return { x: Math.min(Math.max(p.x, PORT.x + 34), right), y };
+  }
+
+  function step(now: number) {
+    const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
+    last = now;
+    const goal = allowed(want);
+    const k = still.matches ? 1 : 1 - Math.exp(-dt * 8);
+    tip = { x: tip.x + (goal.x - tip.x) * k, y: tip.y + (goal.y - tip.y) * k };
+    const left = Math.hypot(goal.x - tip.x, goal.y - tip.y);
+    if (left < 0.4) tip = goal;
+
+    const now_ = tip.x < PORT.x - PLUG + 3;
+    if (now_ !== plugged) {
+      plugged = now_;
+      onPlug(plugged);
+    }
+    draw();
+
+    const next = allowed(want);
+    const settled = left < 0.4 && Math.hypot(next.x - tip.x, next.y - tip.y) < 0.4;
+    if (settled && queue.length) want = queue.shift()!;
+    else if (settled) {
+      running = false;
+      return;
+    }
+    requestAnimationFrame(step);
+  }
+
+  function go(...points: Point[]) {
+    want = points[0];
+    queue = points.slice(1);
+    if (!running) {
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(step);
+    }
+  }
+
+  const follow = (e: PointerEvent) => go(view.toDesign(e));
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' || e.buttons) follow(e);
+  });
+  canvas.addEventListener('pointerdown', follow);
+
+  view.start();
   return {
     /** Runs the whole move, for the button. */
     plugIn: () => go({ x: PORT.x + 120, y: PORT.y - 70 }, { x: PORT.x + 80, y: PORT.y }, { x: PORT.x, y: PORT.y }),
     unplug: () => go({ x: PORT.x + 80, y: PORT.y }, { ...HOME }),
+  };
+}
+
+/** The same arm driven one joint at a time, for the rover arm page. Angles in degrees. */
+export function jointArm(canvas: HTMLCanvasElement) {
+  let pose: Pose = { a: 0, b: 0, tilt: 0 };
+  let plugged = false;
+  const view = armView(canvas, () => view?.paint(pose, plugged));
+  if (!view) return null;
+  view.start();
+  const deg = (r: number) => (r * 180) / Math.PI;
+
+  return {
+    /**
+     * Shoulder is measured up from the deck, elbow and wrist from the part before.
+     * Returns how far the plug is from lined up, or `hit` if the move isn't possible.
+     */
+    pose(shoulder: number, elbowBend: number, wristBend: number) {
+      const a = (-shoulder * Math.PI) / 180;
+      const b = a - (elbowBend * Math.PI) / 180;
+      const tilt = Math.PI + b - (wristBend * Math.PI) / 180;
+      const elbow = elbowAt(a);
+      const wrist = { x: elbow.x + Math.cos(b) * L2, y: elbow.y + Math.sin(b) * L2 };
+      const tip = { x: wrist.x - Math.cos(tilt) * TOOL, y: wrist.y - Math.sin(tilt) * TOOL };
+      const up = PORT.y - tip.y;
+      const off = deg(tilt);
+      const lined = Math.abs(up) < 9 && Math.abs(off) < 6;
+      const inBox = (p: Point) => p.x < PORT.x + 4 && p.y > 205 && p.y < 480;
+      const nose = { x: tip.x + Math.cos(tilt) * PLUG, y: tip.y + Math.sin(tilt) * PLUG };
+      const hit =
+        (inBox(tip) && !lined) ||
+        (inBox(nose) && !lined) ||
+        [tip, wrist, elbow].some((p) => p.y > 612) ||
+        (wrist.x > 600 && wrist.y > 470);
+      if (hit) return { hit, plugged, up, tilt: off, away: 0 };
+      plugged = lined && tip.x < PORT.x + 10;
+      pose = plugged ? solve({ x: PORT.x - PLUG, y: PORT.y }, 0) : { a, b, tilt };
+      view!.paint(pose, plugged);
+      return { hit, plugged, up, tilt: off, away: tip.x - PORT.x };
+    },
+    /** Slider angles that put a level plug at `x`, on the line of the port. */
+    level(x: number) {
+      const p = solve({ x, y: PORT.y }, 0);
+      const turn = (r: number) => ((-deg(r) % 360) + 360) % 360;
+      const shoulder = turn(p.a);
+      const link = turn(p.b);
+      return [shoulder, link - shoulder, 180 - link];
+    },
+    port: PORT.x,
   };
 }
 

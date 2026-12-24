@@ -22,6 +22,11 @@ export async function getProjects(): Promise<Project[]> {
   );
 }
 
+/** The words a project is found by, on the projects page and from the skills on About. */
+export function searchText({ data }: Project): string {
+  return [data.title, data.summary, data.role, data.team, data.stage, ...data.tools].join(' ').toLowerCase();
+}
+
 export function categoryLabel(id: CategoryId): string {
   return categories.find((c) => c.id === id)?.label ?? id;
 }

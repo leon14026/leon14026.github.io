@@ -1,0 +1,19 @@
+---
+interface Props {
+  name: string;
+  label: string;
+  min: number;
+  max: number;
+  step?: number | 'any';
+  value: number;
+  /** What the value reads before the script runs. */
+  shown?: string;
+}
+const { name, label, min, max, step = 1, value, shown = String(value) } = Astro.props;
+const id = `s-${name}`;
+---
+
+<div class="field">
+  <label for={id}><span>{label}</span><output data-el={`${name}-out`} for={id}>{shown}</output></label>
+  <input class="slider" type="range" id={id} data-el={name} min={min} max={max} step={step} value={value} />
+</div>

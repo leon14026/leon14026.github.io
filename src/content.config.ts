@@ -40,6 +40,10 @@ const projects = defineCollection({
       repo: z.url().nullish(),
       demo: z.url().nullish(),
       video: z.url().nullish(),
+      // Let people run the live demo inside the page.
+      embed: z.boolean().default(false),
+      // The interactive demo on the page: its `kind`, and a short invitation for the lists.
+      try: z.object({ id: z.string(), label: z.string() }).optional(),
     }),
 });
 

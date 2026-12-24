@@ -1,0 +1,65 @@
+---
+/**
+ * Swaps the picture beside it for the live tool. Put it in the same
+ * `[data-run]` element as the picture. Hidden on small screens, where the
+ * tools need a tab of their own.
+ */
+interface Props {
+  url: string;
+  name: string;
+}
+const { url, name } = Astro.props;
+---
+
+<button class="button solid run" type="button" data-run-url={url} data-run-name={name} hidden>Run it here</button>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-run-url]').forEach((button) => {
+    const place = button.closest<HTMLElement>('[data-run]');
+    if (!place) return;
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const frame = document.createElement('iframe');
+      frame.src = button.dataset.runUrl!;
+      frame.title = `${button.dataset.runName}, running live`;
+      frame.className = 'live';
+      frame.allow = 'clipboard-write; fullscreen';
+      place.replaceChildren(frame);
+      place.classList.add('is-live');
+      frame.focus();
+    });
+  });
+</script>
+
+<style is:global>
+  [data-run] {
+    position: relative;
+  }
+  .run {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--mould) !important;
+    border-color: #1d2125 !important;
+    color: #1d2125 !important;
+    font-size: 1.15rem;
+  }
+  .run:hover {
+    background: #1d2125 !important;
+    color: var(--mould) !important;
+  }
+  .live {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    max-height: 88vh;
+    border: 0;
+    background: #fff;
+  }
+  @media (max-width: 60rem) {
+    .run {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+/** Archive redesign: 20 sliding shelves in three groups, one aisle per group. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="shelves"
+  title="Open an aisle"
+  hint="Click between any two shelves. The rest of the group slides over to let you in."
+  note="Plan view, with the shelf groups as they are in our model. Sizes are not to scale."
+>
+  <svg data-el="plan" viewBox="0 0 640 220" role="img" aria-label="Plan of 20 shelves in three groups of 7, 7 and 6."></svg>
+  <Fragment slot="controls">
+    <div class="demo-fields">
+      <Slider name="shelf-0" label="Group 1" min={0} max={7} value={7} shown="At the end" />
+      <Slider name="shelf-1" label="Group 2" min={0} max={7} value={7} shown="At the end" />
+      <Slider name="shelf-2" label="Group 3" min={0} max={6} value={6} shown="At the end" />
+    </div>
+    <p class="say">
+      Three aisles serve all 20 shelves. Fixed shelves would need open floor beside every one of them.
+    </p>
+  </Fragment>
+</Demo>
+
+<script>
+  import { demo, el, input, still, svg, svgPoint } from '../../scripts/demo';
+
+  demo('shelves', (root) => {
+    const plan = el<SVGSVGElement>(root, 'plan');
+    const groups = [7, 7, 6];
+    const SHELF = 21.4;
+    const AISLE = 44;
+    const TOP = 34;
+    const TALL = 132;
+    plan.append(
+      svg('rect', { x: 14, y: 20, width: 612, height: 160, fill: 'var(--ground)', stroke: 'var(--ink)', 'stroke-width': 3 }),
+      svg('path', { d: `M14 ${TOP + 16}H626M14 ${TOP + TALL - 16}H626`, stroke: 'var(--steel)', 'stroke-width': 3, fill: 'none' }),
+    );
+    let x0 = 24;
+    const parts = groups.map((n, g) => {
+      const start = x0;
+      x0 += n * SHELF + AISLE + 6;
+      const slider = input(root, `shelf-${g}`);
+      const shelves = Array.from({ length: n }, () => {
+        const s = svg('g');
+        s.append(
+          svg('rect', { x: 0, y: TOP, width: SHELF - 2, height: TALL, fill: '#c9a873', stroke: '#1d2125', 'stroke-width': 2 }),
+          svg('path', { d: `M${(SHELF - 2) / 2} ${TOP}v${TALL}`, stroke: '#1d2125', 'stroke-width': 1.5 }),
+        );
+        if (!still()) s.style.transition = 'transform .45s cubic-bezier(.3,.1,.2,1)';
+        plan.append(s);
+        return s;
+      });
+      const you = svg('g');
+      you.append(svg('circle', { cx: 0, cy: 100, r: 11, fill: 'var(--mould)', stroke: '#1d2125', 'stroke-width': 2.5 }));
+      if (!still()) you.style.transition = 'transform .45s cubic-bezier(.3,.1,.2,1)';
+      plan.append(you);
+      const end = start + n * SHELF + AISLE;
+      if (g < 2) plan.append(svg('path', { d: `M${end + 2} 20v160`, stroke: 'var(--ink)', 'stroke-width': 3 }));
+
+      const draw = () => {
+        const open = Number(slider.value);
+        shelves.forEach((s, i) => (s.style.transform = `translateX(${start + i * SHELF + (i >= open ? AISLE : 0)}px)`));
+        you.style.transform = `translateX(${start + open * SHELF + AISLE / 2 - 1}px)`;
+        const text = open === 0 ? 'Before shelf 1' : open === n ? 'At the end' : `Between ${open} and ${open + 1}`;
+        el(root, `shelf-${g}-out`).textContent = text;
+        slider.setAttribute('aria-valuetext', text);
+      };
+      slider.addEventListener('input', draw);
+      draw();
+      return { start, end, n, slider, draw };
+    });
+    plan.style.cursor = 'pointer';
+    plan.addEventListener('click', (e) => {
+      const p = svgPoint(plan, e as PointerEvent);
+      const g = parts.find((v) => p.x >= v.start - 4 && p.x <= v.end + 4);
+      if (!g) return;
+      const open = Number(g.slider.value);
+      const aisle = g.start + open * SHELF;
+      if (p.x > aisle && p.x < aisle + AISLE) return;
+      const local = p.x - g.start - (p.x > aisle ? AISLE : 0);
+      g.slider.value = String(Math.min(g.n, Math.max(0, Math.round(local / SHELF))));
+      g.draw();
+    });
+  });
+</script>
