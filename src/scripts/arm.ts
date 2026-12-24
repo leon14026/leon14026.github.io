@@ -443,9 +443,11 @@ export function mountArm(canvas: HTMLCanvasElement, events: ArmEvents) {
   let hop: { t: number; from: Point; to: Point } | null = null;
   let race: { done: number; start: number } | null = null;
   let result = '';
+  /** After a race the arm rests until this time, then until the pointer comes clear of the box, so the result stays up. */
+  let rest = 0;
 
-  // On a wide screen the canvas covers the whole hero and the arm keeps to the right.
-  // Beside the headline on a wide screen, so the box never touches the words. Under it on a narrow one.
+  // On a wide screen the canvas covers the whole hero, and the arm takes the space beside the
+  // headline so the box never touches the words. On a narrow one it stands under them.
   const beside = canvas.parentElement?.querySelector('h1');
   const view = armView(canvas, draw, () => {
     if (!beside || canvas.clientWidth <= 960) return 1;
@@ -561,6 +563,8 @@ export function mountArm(canvas: HTMLCanvasElement, events: ArmEvents) {
     if (state.finished) {
       result = `${state.seconds.toFixed(1)} s`;
       race = null;
+      rest = performance.now() + 2500;
+      want = { ...HOME }; // or it would plug itself in again when the box comes back
       hop = { t: 0, from: { ...port }, to: { ...PORT } };
     } else {
       // Far enough from the last one to be a real move.
@@ -579,6 +583,8 @@ export function mountArm(canvas: HTMLCanvasElement, events: ArmEvents) {
   };
   function follow(e: PointerEvent) {
     const p = view!.toDesign(e);
+    if (rest && e.type === 'pointermove' && (performance.now() < rest || p.x < port.x + 200)) return;
+    rest = 0;
     // Left of the box or above the picture, the pointer is on its way somewhere else.
     // Over the box it still counts if it is aimed at the port, so a quick push goes in.
     const aimed = p.x > port.x - 125 && (race || Math.abs(p.y - port.y) < 58);
@@ -620,6 +626,7 @@ export function mountArm(canvas: HTMLCanvasElement, events: ArmEvents) {
     },
     startRace() {
       result = '';
+      rest = 0;
       race = { done: 0, start: 0 };
       go({ ...HOME });
     },
