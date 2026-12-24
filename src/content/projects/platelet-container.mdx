@@ -11,7 +11,10 @@ cover: ./images/platelet-container/cad.jpg
 coverAlt: "CAD cutaway of a box with a smaller shelved box inside, held by crossed spring dampers and standing on a ribbed mat."
 coverCaption: "The inner box hangs on spring dampers inside an insulated outer box."
 coverFit: fit
+try: { id: shake, label: "Take it down a bad road" }
 ---
+
+import Shake from '../../components/demos/Shake.astro';
 
 Platelets are awkward cargo. They need gentle, constant movement so they don’t clump, and air so they stay alive, and they last only days even when everything goes right. In remote areas, someone may have to rock the bags by hand for the whole trip.
 
@@ -21,6 +24,8 @@ The design is a box inside a box:
 - **Spring dampers** between the boxes soak up bumps from the road.
 - **A reciprocating drive** rocks the shelves, so nobody has to.
 - **Filtered airflow** supplies oxygen.
+
+<Shake />
 
 The parts were estimated at under $200. The idea was selected for an interview in the BioTEC pitch competition.
 

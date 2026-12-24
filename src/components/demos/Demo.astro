@@ -1,0 +1,26 @@
+---
+/**
+ * The frame around a project demo. The default slot is the picture, `controls`
+ * the sliders and buttons. `note` says what is measured and what is only a sketch.
+ */
+import '../../styles/demo.css';
+
+interface Props {
+  kind: string;
+  title: string;
+  hint: string;
+  note?: string;
+}
+const { kind, title, hint, note } = Astro.props;
+const id = `demo-${kind}`;
+---
+
+<section class="demo" data-demo={kind} aria-labelledby={id} id={`try-${kind}`}>
+  <div class="demo-head">
+    <h3 id={id}>{title}</h3>
+    <p>{hint}</p>
+  </div>
+  <div class="demo-stage"><slot /></div>
+  <div class="demo-body"><slot name="controls" /></div>
+  {note && <p class="demo-note">{note}</p>}
+</section>

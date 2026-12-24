@@ -1,0 +1,128 @@
+---
+/** Hand exoskeleton: muscle signal in, cable pulled, finger closes. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="finger"
+  title="Close the finger"
+  hint="Raise the muscle signal. Past the line, the motor winds in the cable and the finger follows."
+  note="A simplified drawing of one finger. The real device uses its own signal processing to decide when to move."
+>
+  <svg viewBox="0 0 640 330" role="img" aria-label="A finger with three printed rings. A cable runs under them to a motor and lead screw.">
+    <g data-el="bars" fill="var(--steel)"></g>
+    <g stroke="#1d2125" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="22" y="196" width="66" height="62" fill="var(--series)"></rect>
+      <rect x="88" y="214" width="12" height="26" fill="#a9b2b9"></rect>
+      <rect x="100" y="221" width="130" height="12" fill="#d5dbdf"></rect>
+      <path d="M106 221l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12m4-12l6 12" stroke-width="1.5"></path>
+      <rect x="230" y="206" width="12" height="42" fill="#2b3036"></rect>
+      <g data-el="nut"><rect x="-13" y="205" width="26" height="44" fill="var(--mould)"></rect></g>
+    </g>
+    <g stroke-linecap="round" fill="none">
+      <path d="M262 122h64" stroke="#1d2125" stroke-width="94" stroke-linecap="butt"></path>
+      <path d="M262 122h64" stroke="#a9b2b9" stroke-width="89" stroke-linecap="butt"></path>
+      <path data-el="bone" stroke="#1d2125" stroke-width="55" stroke-linejoin="round"></path>
+      <path data-el="bone-in" stroke="#a9b2b9" stroke-width="50" stroke-linejoin="round"></path>
+      <path data-el="cable" stroke="var(--mould)" stroke-width="5" stroke-linejoin="round"></path>
+    </g>
+    <g data-el="rings"></g>
+  </svg>
+
+  <Fragment slot="controls">
+    <Slider name="signal" label="Muscle signal" min={0} max={100} value={0} shown="0%" />
+    <dl class="readouts">
+      <div><dt>Motor</dt><dd data-el="motor">Waiting</dd></div>
+      <div><dt>Finger</dt><dd data-el="closed">Open</dd></div>
+    </dl>
+    <p class="say" data-el="say"></p>
+  </Fragment>
+</Demo>
+
+<script>
+  import { clamp, demo, el, input, lerp, rad, still, svg } from '../../scripts/demo';
+
+  demo('finger', (root) => {
+    const slider = input(root, 'signal');
+    const ON = 40;
+    const bars = el<SVGGElement>(root, 'bars');
+    const rings = el<SVGGElement>(root, 'rings');
+    const lengths = [98, 68, 52];
+    const ringNodes = lengths.map(() => {
+      const r = svg('rect', { x: -11, y: -34, width: 22, height: 68, rx: 4, fill: '#2b3036', stroke: '#1d2125', 'stroke-width': 2.5 });
+      rings.append(r);
+      return r;
+    });
+    const barNodes = Array.from({ length: 24 }, (_, i) => {
+      const r = svg('rect', { x: 24 + i * 9, width: 5 });
+      bars.append(r);
+      return r;
+    });
+    bars.append(svg('line', { x1: 20, x2: 240, y1: 86, y2: 86, stroke: 'var(--mould)', 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }));
+
+    let pull = 0;
+    let running = false;
+
+    function draw() {
+      const signal = Number(slider.value);
+      barNodes.forEach((b, i) => {
+        // A steady pattern scaled by the signal, so it reads as a muscle trace.
+        const h = 5 + (signal / 100) * 104 * (0.55 + 0.45 * Math.abs(Math.sin(i * 2.3) * Math.cos(i * 0.9)));
+        b.setAttribute('height', h.toFixed(1));
+        b.setAttribute('y', (134 - h).toFixed(1));
+        b.setAttribute('fill', signal > ON ? 'var(--ink)' : 'var(--steel)');
+      });
+
+      const bends = [68, 88, 52].map((b) => b * pull);
+      let p = { x: 326, y: 122 };
+      let a = 0;
+      let bone = `M${p.x} ${p.y}`;
+      const under: string[] = [`M${lerp(196, 128, pull)} 227`, 'H258', 'Q276 227 286 206', `L312 176`];
+      lengths.forEach((len, i) => {
+        a += bends[i];
+        const d = { x: Math.cos(rad(a)), y: Math.sin(rad(a)) };
+        const mid = { x: p.x + d.x * len * 0.55, y: p.y + d.y * len * 0.55 };
+        ringNodes[i].setAttribute('transform', `translate(${mid.x} ${mid.y}) rotate(${a}) scale(${1 - i * 0.06})`);
+        // The cable runs along the palm side.
+        under.push(`L${(mid.x - d.y * 34).toFixed(1)} ${(mid.y + d.x * 34).toFixed(1)}`);
+        p = { x: p.x + d.x * len, y: p.y + d.y * len };
+        bone += `L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      });
+      el(root, 'bone').setAttribute('d', bone);
+      el(root, 'bone-in').setAttribute('d', bone);
+      el(root, 'cable').setAttribute('d', under.join(''));
+      el(root, 'nut').setAttribute('transform', `translate(${lerp(196, 128, pull)} 0)`);
+
+      const goal = clamp((signal - ON) / (100 - ON), 0, 1);
+      const moving = Math.abs(goal - pull) > 0.01;
+      el(root, 'signal-out').textContent = `${signal}%`;
+      el(root, 'motor').textContent = moving ? (goal > pull ? 'Winding in' : 'Letting out') : pull > 0.01 ? 'Holding' : 'Waiting';
+      el(root, 'closed').textContent = pull < 0.01 ? 'Open' : pull > 0.99 ? 'Closed' : `${Math.round(pull * 100)}% closed`;
+      el(root, 'say').textContent =
+        signal > ON
+          ? 'The cable pulls all three joints at once. That is one motor per finger.'
+          : pull > 0.05
+            ? 'A cable can’t push, so the return mechanism has to open the finger again.'
+            : 'Below the line, nothing moves.';
+      return goal;
+    }
+
+    function step() {
+      const goal = draw();
+      pull = still() ? goal : pull + clamp(goal - pull, -0.028, 0.028);
+      if (Math.abs(goal - pull) < 0.002) {
+        pull = goal;
+        draw();
+        running = false;
+      } else requestAnimationFrame(step);
+    }
+    slider.addEventListener('input', () => {
+      if (!running) {
+        running = true;
+        requestAnimationFrame(step);
+      }
+    });
+    draw();
+  });
+</script>

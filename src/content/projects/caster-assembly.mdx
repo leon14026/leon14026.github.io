@@ -11,7 +11,10 @@ cover: ./images/caster-assembly/feed-track.jpg
 coverAlt: "CAD of an angled feed track with three caster housings on it, each lying a different way."
 coverCaption: "The feed track. Only a housing lying the right way gets past the wiper and the narrow section."
 coverFit: fit
+try: { id: feeder, label: "Run the feed track" }
 ---
+
+import Feeder from '../../components/demos/Feeder.astro';
 
 A chair caster has two wheels, a housing, an axle and fasteners. A person can pick those up and turn them the right way without thinking. A machine needs an answer first: when a part drops out of a bin, which way up does it land?
 
@@ -22,6 +25,8 @@ I drew the housing in each position it can rest in. The lower its centre of mass
 <Figure name="caster-assembly/orientations" alt="Six caster housings in a row, each resting in a different numbered position." caption="The six resting positions of the housing. Positions 5 and 6 are the most stable, and 6 is the one the line needs." size="wide" />
 
 A wiper blade knocks off positions 1 to 4, and a narrowing in the track drops the last wrong one back in the bowl.
+
+<Feeder />
 
 ## Putting it together
 

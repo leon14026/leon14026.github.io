@@ -1,0 +1,108 @@
+---
+/** Why the rigid rod had to become a sliding link. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="link"
+  title="Bend past the old limit"
+  hint="Bend the knee with the rigid rod first, then switch to the sliding link."
+  note="Proportions are approximate. The 50 to 60 degree limit is from our report."
+>
+  <svg class="drag" data-el="view" viewBox="20 0 520 432" role="img" aria-label="Side view of a leg with a rod running outside it from the hip to a cuff on the lower leg.">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path data-el="limb" stroke="#1d2125" stroke-width="58"></path>
+      <path data-el="limb-in" stroke="#c3cad0" stroke-width="53"></path>
+      <path data-el="inner" stroke="#1d2125" stroke-width="15" stroke-linecap="butt"></path>
+      <path data-el="inner-in" stroke="#d5dbdf" stroke-width="10" stroke-linecap="butt"></path>
+      <path data-el="outer" stroke="#1d2125" stroke-width="25" stroke-linecap="butt"></path>
+      <path data-el="outer-in" stroke="var(--mould)" stroke-width="20" stroke-linecap="butt"></path>
+    </g>
+    <g stroke="#1d2125" stroke-width="3">
+      <circle cx="250" cy="52" r="24" fill="var(--series)"></circle>
+      <circle cx="250" cy="52" r="9" fill="#d5dbdf"></circle>
+      <circle data-el="motor" r="24" fill="var(--series)"></circle>
+      <circle data-el="motor-in" r="9" fill="#d5dbdf"></circle>
+      <circle data-el="cuff" r="13" fill="#d5dbdf"></circle>
+    </g>
+  </svg>
+  <Fragment slot="controls">
+    <fieldset class="choice" aria-label="Link">
+      <label><input type="radio" name="link-kind" value="rigid" checked />Rigid rod</label>
+      <label><input type="radio" name="link-kind" value="slide" />Sliding link</label>
+    </fieldset>
+    <Slider name="link-bend" label="Knee bend" min={0} max={120} value={20} shown="20°" />
+    <p class="say" data-el="say" aria-live="polite"></p>
+  </Fragment>
+</Demo>
+
+<style>
+  .choice {
+    justify-self: start;
+  }
+</style>
+
+<script>
+  import { clamp, demo, el, input, onDrag, rad, svgPoint } from '../../scripts/demo';
+
+  demo('link', (root) => {
+    const view = el<SVGSVGElement>(root, 'view');
+    const slider = input(root, 'link-bend');
+    const kinds = [...root.querySelectorAll<HTMLInputElement>('[name="link-kind"]')];
+    const rigid = () => kinds[0].checked;
+    const LIMIT = 55;
+    const H = { x: 250, y: 52 };
+    const K = { x: 278, y: 232 };
+
+    function draw() {
+      const asked = Number(slider.value);
+      const stuck = rigid() && asked >= LIMIT;
+      if (stuck) slider.value = String(LIMIT);
+      const bend = Math.min(asked, rigid() ? LIMIT : 120);
+      const base = Math.atan2(K.x - H.x, K.y - H.y);
+      const a = base - rad(bend) - 0.1;
+      const d = { x: Math.sin(a), y: Math.cos(a) };
+      const foot = { x: K.x + d.x * 172, y: K.y + d.y * 172 };
+      const cuff = { x: K.x + d.x * 104, y: K.y + d.y * 104 };
+      const limb = `M${H.x} ${H.y}L${K.x} ${K.y}L${foot.x} ${foot.y}`;
+      el(root, 'limb').setAttribute('d', limb);
+      el(root, 'limb-in').setAttribute('d', limb);
+
+      const len = Math.hypot(cuff.x - H.x, cuff.y - H.y);
+      const u = { x: (cuff.x - H.x) / len, y: (cuff.y - H.y) / len };
+      const point = (r: number) => `${H.x + u.x * r} ${H.y + u.y * r}`;
+      const outer = rigid() ? len : 140;
+      const from = rigid() ? 0 : Math.max(20, len - 150);
+      for (const n of ['outer', 'outer-in']) el(root, n).setAttribute('d', `M${point(0)}L${point(outer)}`);
+      for (const n of ['inner', 'inner-in']) el(root, n).setAttribute('d', rigid() ? '' : `M${point(from)}L${point(len)}`);
+      for (const n of ['motor', 'motor-in']) {
+        el(root, n).setAttribute('cx', String(K.x));
+        el(root, n).setAttribute('cy', String(K.y));
+        el(root, n).style.display = rigid() ? 'none' : '';
+      }
+      el(root, 'cuff').setAttribute('cx', String(cuff.x));
+      el(root, 'cuff').setAttribute('cy', String(cuff.y));
+
+      el(root, 'link-bend-out').textContent = `${bend}°`;
+      el(root, 'say').textContent = rigid()
+        ? stuck
+          ? 'The rod can’t change length, so the knee stops here. That is fine for level walking, not for stairs or a bike.'
+          : 'One motor at the hip and a rod of fixed length.'
+        : bend > 100
+          ? 'Past 100 degrees, which is what pedalling needs. The link has shortened to follow the leg.'
+          : 'The link slides in and out as the leg bends, and the knee has its own motor.';
+    }
+    slider.addEventListener('input', draw);
+    kinds.forEach((k) => k.addEventListener('change', draw));
+    onDrag(view, (e) => {
+      const p = svgPoint(view, e);
+      const base = Math.atan2(K.x - H.x, K.y - H.y);
+      let a = Math.atan2(p.x - K.x, p.y - K.y);
+      if (a > base + 0.6) a -= Math.PI * 2;
+      slider.value = String(Math.round(clamp(((base - 0.1 - a) * 180) / Math.PI, 0, 120)));
+      draw();
+    });
+    draw();
+  });
+</script>

@@ -4,6 +4,8 @@ import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Figure from '../../components/Figure.astro';
 import Figures from '../../components/Figures.astro';
+import RunHere from '../../components/RunHere.astro';
+import Zoom from '../../components/Zoom.astro';
 import { categoryLabel, formatWhen, getProjects, youtubeId, type Project } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -20,7 +22,8 @@ interface Props {
 }
 
 const { project, next } = Astro.props;
-const { title, summary, category, role, team, stage, tools, repo, demo, video } = project.data;
+const { title, summary, category, role, team, stage, tools, repo, demo, video, embed } = project.data;
+const tryIt = project.data.try;
 const { cover, coverAlt, coverCaption, coverFit } = project.data;
 const { Content } = await render(project);
 const videoId = video ? youtubeId(video) : null;
@@ -48,9 +51,10 @@ const facts = [
       <h1>{title}</h1>
       <p class="summary">{summary}</p>
       {
-        (demo || repo || (video && !videoId)) && (
+        (demo || repo || tryIt || (video && !videoId)) && (
           <p class="links">
             {demo && <a class="button solid" href={demo}>Open it</a>}
+            {tryIt && <a class:list={['button', { solid: !demo }]} href={`#try-${tryIt.id}`}>{tryIt.label}</a>}
             {repo && <a class="button" href={repo}>Source code</a>}
             {video && !videoId && <a class="button" href={video}>Watch the video</a>}
           </p>
@@ -61,8 +65,8 @@ const facts = [
     <div class:list={{ split: beside }}>
     {
       cover && (
-        <figure class="cover" style={beside ? `max-width:${Math.round(cover.width * 1.15)}px` : undefined}>
-          <div class:list={['frame', coverFit]} style={`aspect-ratio:${coverFit !== 'fill' || beside ? `${cover.width}/${cover.height}` : '16/10'}`}>
+        <figure class="cover" data-zoom={embed ? undefined : ''} style={beside ? `max-width:${Math.round(cover.width * 1.15)}px` : undefined}>
+          <div class:list={['frame', coverFit]} data-run={embed && demo ? '' : undefined} style={`aspect-ratio:${coverFit !== 'fill' || beside ? `${cover.width}/${cover.height}` : '16/10'}`}>
             <Image
               src={cover}
               alt={coverAlt ?? ''}
@@ -70,6 +74,7 @@ const facts = [
               sizes="(max-width: 80rem) 100vw, 56rem"
               loading="eager"
             />
+            {embed && demo && <RunHere url={demo} name={title} />}
           </div>
           {coverCaption && <figcaption>{coverCaption}</figcaption>}
         </figure>
@@ -113,6 +118,7 @@ const facts = [
       <p>{next.data.summary}</p>
     </nav>
   </article>
+  <Zoom />
 </BaseLayout>
 
 <style>
@@ -140,6 +146,10 @@ const facts = [
   }
   .cover {
     margin: clamp(2rem, 4vw, 3rem) 0 0;
+  }
+  .cover .frame:global(.is-live) {
+    aspect-ratio: auto !important;
+    max-height: none;
   }
   .cover .frame {
     max-height: 42rem;
@@ -193,6 +203,12 @@ const facts = [
   .prose {
     max-width: 44rem;
     margin: clamp(2.5rem, 5vw, 4rem) auto 0;
+  }
+  .prose :global(.demo) {
+    width: min(100vw - 2.5rem, 52rem);
+    margin-left: 50%;
+    transform: translateX(-50%);
+    scroll-margin-top: 1.5rem;
   }
   .prose :global(figure.wide),
   .prose :global(.figures) {

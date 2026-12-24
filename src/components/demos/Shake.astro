@@ -1,0 +1,225 @@
+---
+/** Platelet container: an inner box on spring dampers, on a bad road. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="shake"
+  title="Take it down a bad road"
+  hint="Start driving, then switch the dampers off and compare the two lines."
+  note="A sketch with spring values I made up. The design was never built or tested."
+>
+  <canvas data-el="view" role="img" aria-label="The container on a moving road, with a trace of how much the outer and inner boxes move."></canvas>
+  <Fragment slot="controls">
+    <div class="buttons">
+      <button class="button solid" type="button" data-el="drive">Drive</button>
+      <button class="button" type="button" data-el="damp" aria-pressed="true">Dampers on</button>
+    </div>
+    <Slider name="rough" label="How rough the road is" min={1} max={10} value={6} shown="6 of 10" />
+    <p class="key">
+      <span><i></i>Outer box, on the road</span>
+      <span><i class="inner"></i>Inner box, with the platelets</span>
+    </p>
+  </Fragment>
+</Demo>
+
+<style>
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 1.5rem;
+    line-height: 1.4;
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .key i {
+    width: 1.5rem;
+    height: 3px;
+    background: var(--steel);
+  }
+  .key .inner {
+    background: var(--mould);
+  }
+</style>
+
+<script>
+  import { demo, el, input, onWidth, still } from '../../scripts/demo';
+
+  demo('shake', (root) => {
+    const view = el<HTMLCanvasElement>(root, 'view');
+    const c = view.getContext('2d');
+    if (!c) return;
+    const drive = el<HTMLButtonElement>(root, 'drive');
+    const damp = el<HTMLButtonElement>(root, 'damp');
+    const rough = input(root, 'rough');
+    let on = false;
+    let t = 0;
+    let y = 0;
+    let v = 0;
+    let outer: number[] = [];
+    let inner: number[] = [];
+    let w = 600;
+    let h = 260;
+    const road = (time: number) =>
+      (Number(rough.value) / 6) *
+      (6 * Math.sin(time * 10.1) + 5 * Math.sin(time * 15.3 + 1) + 4 * Math.sin(time * 23.7 + 2) * Math.sin(time * 1.3) + 2 * Math.sin(time * 1.7));
+
+    function advance(dt: number) {
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const d = dt / n;
+        const r0 = road(t);
+        t += d;
+        const r = road(t);
+        if (damp.getAttribute('aria-pressed') === 'true') {
+          v += (-14 * (y - r) - 3 * (v - (r - r0) / d)) * d;
+          y += v * d;
+        } else {
+          y = r;
+          v = (r - r0) / d;
+        }
+      }
+      outer.push(road(t));
+      inner.push(y);
+      if (outer.length > 240) {
+        outer.shift();
+        inner.shift();
+      }
+    }
+
+    function draw() {
+      const css = getComputedStyle(root);
+      const ink = css.getPropertyValue('--ink').trim();
+      const steel = css.getPropertyValue('--steel').trim();
+      const ground = css.getPropertyValue('--ground').trim();
+      const dpr = view.width / w;
+      c!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c!.clearRect(0, 0, w, h);
+      c!.lineJoin = 'round';
+      const boxW = Math.min(230, w * 0.42);
+      const s = boxW / 230;
+      const cx = 16 + boxW / 2;
+      const R = on || outer.length ? road(t) : 0;
+      const I = y;
+      const floor = h - 26;
+      // Road, moving under the wheels.
+      c!.strokeStyle = ink;
+      c!.lineWidth = 2.5;
+      c!.beginPath();
+      for (let x = 0; x <= cx * 2 + 4; x += 4) c!.lineTo(x, floor + 14 - road(t + (x - cx) / 300) * 0.35);
+      c!.stroke();
+      const top = floor - 176 * s - R;
+      const rect = (x: number, yy: number, ww: number, hh: number, fill: string) => {
+        c!.fillStyle = fill;
+        c!.fillRect(x, yy, ww, hh);
+        c!.strokeStyle = '#1d2125';
+        c!.lineWidth = 2.5;
+        c!.strokeRect(x, yy, ww, hh);
+      };
+      // Outer box, cut open.
+      rect(cx - 112 * s, top, 224 * s, 170 * s, '#b4bdc4');
+      rect(cx - 98 * s, top + 14 * s, 196 * s, 142 * s, ground);
+      // Inner box.
+      const it = floor - 146 * s - I;
+      const L = cx - 54 * s;
+      const zig = (x1: number, y1: number, x2: number, y2: number) => {
+        c!.beginPath();
+        c!.moveTo(x1, y1);
+        for (let i = 1; i < 10; i++) {
+          const k = i / 10;
+          const side = (i % 2 ? 1 : -1) * 6 * s;
+          c!.lineTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k + side);
+        }
+        c!.lineTo(x2, y2);
+        c!.strokeStyle = damp.getAttribute('aria-pressed') === 'true' ? '#f4561c' : steel;
+        c!.lineWidth = 3;
+        c!.stroke();
+      };
+      for (const [a, b] of [[34, 14], [126, 100]]) {
+        zig(cx - 98 * s, top + a * s, L, it + b * s);
+        zig(cx + 98 * s, top + a * s, L + 108 * s, it + b * s);
+      }
+      rect(L, it, 108 * s, 116 * s, '#59626b');
+      const rock = on && !still() ? Math.sin(t * 4) * 5 * s : 0;
+      for (let i = 0; i < 4; i++) rect(L + 12 * s + rock, it + (14 + i * 25) * s, 84 * s, 13 * s, '#f3d9a4');
+
+      // Traces.
+      const x0 = cx * 2 + 26;
+      const span = w - x0 - 12;
+      const mid = h / 2;
+      c!.strokeStyle = css.getPropertyValue('--line').trim();
+      c!.lineWidth = 1;
+      c!.beginPath();
+      c!.moveTo(x0, mid);
+      c!.lineTo(x0 + span, mid);
+      c!.stroke();
+      const trace = (data: number[], colour: string, width: number) => {
+        c!.beginPath();
+        data.forEach((q, i) => c!.lineTo(x0 + (i / 239) * span, mid - q * 2.9));
+        c!.strokeStyle = colour;
+        c!.lineWidth = width;
+        c!.stroke();
+      };
+      trace(outer, steel, 2);
+      trace(inner, '#f4561c', 3);
+      if (!outer.length) {
+        c!.fillStyle = steel;
+        c!.font = '500 15px "Archivo Variable", sans-serif';
+        c!.fillText('Press Drive', x0, mid - 10);
+      }
+    }
+
+    let last = 0;
+    function frame(now: number) {
+      if (!on) return;
+      advance(Math.min((now - last) / 1000 || 0.016, 0.04));
+      last = now;
+      draw();
+      requestAnimationFrame(frame);
+    }
+    function set(next: boolean) {
+      on = next;
+      drive.textContent = on ? 'Stop' : 'Drive';
+      if (!on) return draw();
+      if (still()) {
+        // Show the finished trace instead of a moving picture.
+        outer = [];
+        inner = [];
+        for (let i = 0; i < 400; i++) advance(0.016);
+        on = false;
+        drive.textContent = 'Drive again';
+        return draw();
+      }
+      last = performance.now();
+      requestAnimationFrame(frame);
+    }
+    drive.addEventListener('click', () => set(!on));
+    damp.addEventListener('click', () => {
+      const now = damp.getAttribute('aria-pressed') !== 'true';
+      damp.setAttribute('aria-pressed', String(now));
+      damp.textContent = now ? 'Dampers on' : 'Dampers off';
+      if (still()) set(true);
+      else if (!on) draw();
+    });
+    rough.addEventListener('input', () => {
+      el(root, 'rough-out').textContent = `${rough.value} of 10`;
+      if (!on) draw();
+    });
+    document.addEventListener('themechange', () => !on && draw());
+    new IntersectionObserver(([e]) => !e.isIntersecting && on && set(false)).observe(view);
+    onWidth(view, (width) => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = width;
+      h = Math.round(Math.max(190, Math.min(300, width * 0.42)));
+      view.style.height = `${h}px`;
+      view.width = w * dpr;
+      view.height = h * dpr;
+      draw();
+    });
+  });
+</script>

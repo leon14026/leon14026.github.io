@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
 import Picture from '../components/Picture.astro';
-import { categories } from '../data/site';
+import RunHere from '../components/RunHere.astro';
 import { work, teams, leadership } from '../data/resume';
 import { formatWhen, getProjects, type Project } from '../lib/projects';
 import mould from '../content/projects/images/forged-carbon/mould-open.jpg';
@@ -64,6 +64,10 @@ const software = [
   { p: get('echo'), line: 'Can machine learning beat the TSX? Trading daily, no. Trading weekly, it’s too early to say.' },
 ];
 
+// The index starts newest first, whatever the category.
+const when = (p: Project) => `${p.data.ongoing ? 9 : 0}${p.data.date}`;
+const newest = [...projects].sort((a, b) => when(b).localeCompare(when(a)));
+
 const experience = [...work, ...teams, ...leadership.slice(0, 1)];
 ---
 
@@ -81,6 +85,11 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
               <a href={href(p.id)}>{name}</a>
             </h3>
             <p>{line}</p>
+            {p.data.try && (
+              <p class="try">
+                <a href={`${href(p.id)}#try-${p.data.try.id}`}>{p.data.try.label}</a>
+              </p>
+            )}
           </li>
         ))
       }
@@ -92,7 +101,7 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
       <h2 id="making-h">How a forged carbon part gets made</h2>
       <p>
         Many of the rover arm’s parts are pressed in printed moulds. I modelled moulds, wrote the procedure and
-        worked out how to test what came out. <a href={href('forged-carbon')}>Read the process</a>
+        worked out how to test what came out. <a href={`${href('forged-carbon')}#try-mould`}>Press one yourself</a>
       </p>
     </div>
     <ol>
@@ -111,14 +120,15 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
     <div class="wrap">
       <h2 id="software-h">Then I started making the tools</h2>
       <div class="lead-tool">
-        <a class="shot" href={href('partscript-cad')} tabindex="-1" aria-hidden="true">
+        <div class="shot" data-run>
           <Image
             src={swivelArm}
             alt=""
             widths={[600, 1000, 1500, 2000]}
             sizes="(max-width: 60rem) 100vw, 52rem"
           />
-        </a>
+          <RunHere url="https://leon14026.github.io/partscript-cad/" name="Partscript CAD" />
+        </div>
         <div>
           <h3><a href={href('partscript-cad')}>Partscript CAD</a></h3>
           <p>
@@ -150,30 +160,41 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
 
   <section class="wrap index" aria-labelledby="index-h">
     <h2 id="index-h">Every project</h2>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Project</th>
-          <th scope="col">Kind</th>
-          <th scope="col">Stage</th>
-          <th scope="col">When</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          projects.map((p) => (
-            <tr>
-              <th scope="row">
-                <a href={href(p.id)}>{p.data.title}</a>
-              </th>
-              <td>{categories.find((c) => c.id === p.data.category)?.short}</td>
-              <td>{p.data.stage}</td>
-              <td>{formatWhen(p.data)}</td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+    <div class="index-grid">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name">Project</th>
+            <th scope="col" data-sort="stage">Stage</th>
+            <th scope="col" data-sort="when" aria-sort="descending">When</th>
+            <th scope="col">Try it</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            newest.map((p) => (
+              <tr data-id={p.id} data-name={p.data.title} data-stage={p.data.stage} data-when={when(p)}>
+                <th scope="row">
+                  <a href={href(p.id)}>{p.data.title}</a>
+                </th>
+                <td>{p.data.stage}</td>
+                <td>{formatWhen(p.data)}</td>
+                <td>
+                  {p.data.try ? (
+                    <a href={`${href(p.id)}#try-${p.data.try.id}`}>{p.data.try.label}</a>
+                  ) : (
+                    p.data.demo && <a href={p.data.demo}>Open it</a>
+                  )}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <div class="peek" aria-hidden="true">
+        {newest.map((p, i) => <div data-peek={p.id} hidden={i !== 0}><Picture project={p} ratio="4 / 5" sizes="22rem" /></div>)}
+      </div>
+    </div>
   </section>
 
   <section class="wrap experience" aria-labelledby="exp-h">
@@ -194,6 +215,38 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
     </ul>
   </section>
 </BaseLayout>
+
+<script>
+  // The project table: click a heading to sort, point at a row to see it.
+  const table = document.querySelector<HTMLTableElement>('.index table');
+  const body = table?.tBodies[0];
+  if (table && body) {
+    const heads = [...table.querySelectorAll<HTMLElement>('[data-sort]')];
+    heads.forEach((th) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = th.textContent;
+      th.replaceChildren(button);
+      button.addEventListener('click', () => {
+        const key = th.dataset.sort!;
+        const up = th.getAttribute('aria-sort') ? th.getAttribute('aria-sort') === 'descending' : key !== 'when';
+        heads.forEach((h) => h.removeAttribute('aria-sort'));
+        th.setAttribute('aria-sort', up ? 'ascending' : 'descending');
+        [...body.rows]
+          .sort((a, b) => a.dataset[key]!.localeCompare(b.dataset[key]!) * (up ? 1 : -1))
+          .forEach((row) => body.append(row));
+      });
+    });
+    const peeks = [...document.querySelectorAll<HTMLElement>('[data-peek]')];
+    const show = (e: Event) => {
+      const id = (e.target as Element).closest<HTMLElement>('tr')?.dataset.id;
+      const next = peeks.find((p) => p.dataset.peek === id);
+      if (next?.querySelector('img')) peeks.forEach((p) => (p.hidden = p !== next));
+    };
+    body.addEventListener('pointerover', show);
+    body.addEventListener('focusin', show);
+  }
+</script>
 
 <style>
   section.wrap {
@@ -286,6 +339,10 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
     align-items: end;
     margin-top: 2.5rem;
   }
+  /* Running live, the tool gets the full width. */
+  .lead-tool:has(:global(.is-live)) {
+    grid-template-columns: 1fr;
+  }
   .lead-tool h3 {
     font-size: 1.9rem;
   }
@@ -315,10 +372,62 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
     font-size: 0.95rem;
   }
 
+  .index-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 3fr);
+    gap: 2.5rem;
+    align-items: start;
+    margin-top: 2rem;
+  }
   .index table {
     width: 100%;
-    margin-top: 2rem;
     border-collapse: collapse;
+  }
+  .index thead :global(button) {
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .index thead :global(button:hover) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .index thead :global(button)::after {
+    content: '';
+    display: inline-block;
+    width: 0;
+    margin-left: 0.4rem;
+    border: 5px solid transparent;
+    border-bottom-width: 0;
+    vertical-align: middle;
+  }
+  .index [aria-sort] :global(button) {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .index [aria-sort='descending'] :global(button)::after {
+    border-top-color: currentColor;
+  }
+  .index [aria-sort='ascending'] :global(button)::after {
+    border-top-color: currentColor;
+    transform: rotate(180deg);
+  }
+  .index tbody tr:hover {
+    background: var(--plate);
+  }
+  .peek {
+    position: sticky;
+    top: 1.5rem;
+  }
+  .try {
+    font-weight: 600;
+  }
+  .selected .try {
+    color: var(--ink);
   }
   .index th,
   .index td {
@@ -336,9 +445,7 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
   .index tbody th {
     font-weight: 650;
   }
-  .index td:last-child,
-  .index thead th:last-child {
-    padding-right: 0;
+  .index td:nth-child(3) {
     white-space: nowrap;
   }
 
@@ -363,6 +470,12 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
   }
 
   @media (max-width: 60rem) {
+    .index-grid {
+      grid-template-columns: 1fr;
+    }
+    .peek {
+      display: none;
+    }
     .lead-tool {
       grid-template-columns: 1fr;
       gap: 1.5rem;
@@ -408,7 +521,11 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
       color: var(--steel);
       font-size: 0.95rem;
     }
-    .index td:nth-child(2) {
+    .index td:last-child {
+      grid-column: 1 / -1;
+      font-weight: 600;
+    }
+    .index td:empty {
       display: none;
     }
   }

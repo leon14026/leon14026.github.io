@@ -13,11 +13,16 @@ coverCaption: "The setup page."
 coverFit: whole
 demo: https://leon14026.github.io/Gaze-prompter/
 repo: https://github.com/leon14026/Gaze-prompter
+try: { id: gaze, label: "Look somewhere else" }
 ---
+
+import Gaze from '../../components/demos/Gaze.astro';
 
 A normal teleprompter sits in one place, so your eyes do too. When you’re presenting from a laptop you keep looking somewhere else: at a slide, at the audience window, at a chart.
 
 GazePrompter works out where you are looking and moves the script there. While you’re reading, it stays still.
+
+<Gaze />
 
 ## What it does
 

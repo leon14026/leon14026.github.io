@@ -11,13 +11,18 @@ cover: ./images/archive-redesign/layout.jpg
 coverAlt: "Isometric CAD model of an L-shaped library room with a block of sliding shelves down the middle."
 coverCaption: "The proposed room, with 20 sliding shelves in the long arm of the L."
 coverFit: fit
+try: { id: shelves, label: "Open an aisle" }
 ---
+
+import Shelves from '../../components/demos/Shelves.astro';
 
 The Ontario Historical Education Collections at OISE are a library of historical books. Our client, the director of the OISE Library, wanted them better preserved, with more storage, in the same room.
 
 ## The proposal
 
-Fixed shelves need an aisle each. Shelves on rails need one aisle between all of them, wherever you open it. Replacing 27 fixed shelves (228 m² of shelf space) with 20 longer sliding ones gives 260 m², **14% more**.
+Fixed shelves need aisles between them, all the time. Shelves on rails can close up and open one aisle wherever you need it. Our layout has three groups of 7, 7 and 6 shelves, with one aisle per group. Replacing 27 fixed shelves (228 m² of shelf space) with 20 longer sliding ones gives 260 m², **14% more**.
+
+<Shelves />
 
 <Figure name="archive-redesign/plan" alt="Plan view of the L-shaped room showing the shelf block and reading tables." caption="Plan view." />
 

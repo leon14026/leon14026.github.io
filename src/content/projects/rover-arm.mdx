@@ -11,7 +11,10 @@ tools: [Fusion 360, SOLIDWORKS, 3D printing, Forged carbon, Strain gauges, Ardui
 cover: ./images/rover-arm/gripper.jpg
 coverAlt: "Close-up of a grey and black robotic gripper holding a USB stick, with a teammate's hands steadying it."
 coverCaption: "The gripper with the USB fingers fitted, holding a USB stick."
+try: { id: joints, label: "Plug in the USB, one joint at a time" }
 ---
+
+import ArmJoints from '../../components/demos/ArmJoints.astro';
 
 RSX builds a rover for the University Rover Challenge and the Canadian International Rover Challenge. The arm has to do jobs a person would do by hand, and one of them is small and fussy: hold a USB stick firmly enough to push it into a port.
 
@@ -23,6 +26,8 @@ A gripper made for lifting is a poor tool for a USB stick. I modelled a finger a
   <Figure name="rover-arm/usb-finger-cad" alt="CAD model of a gripper finger with a stepped back and two bolt holes in its base." caption="The finger attachment in Fusion 360." />
   <Figure name="rover-arm/arm-cad" alt="CAD model of the full rover arm standing upright, with its gripper reaching left." caption="Where it goes: the full arm assembly." />
 </Figures>
+
+<ArmJoints />
 
 I also drafted new linear actuators for the arm.
 

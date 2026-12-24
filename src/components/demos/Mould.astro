@@ -1,0 +1,135 @@
+---
+/** Forged carbon: a cut through the mould, from open to finished part. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="mould"
+  title="Press a part yourself"
+  hint="This is a cut straight through the mould. Drag the slider, or step through it."
+  note="A simplified drawing of the process, not the CAD."
+>
+  <svg viewBox="0 0 640 400" role="img" aria-label="Cross-section of the split mould, its pin, the fibre and the piston.">
+    <defs>
+      <pattern id="chips" width="46" height="30" patternUnits="userSpaceOnUse">
+        <rect width="46" height="30" fill="#1b1e22"></rect>
+        <g fill="none" stroke-width="5" stroke-linecap="butt">
+          <path d="M2 6 18 12M30 3 44 9M8 24 26 20M34 28 45 18" stroke="#565f68"></path>
+          <path d="M20 4 28 14M0 18 9 14M26 27 33 16" stroke="#7b858e"></path>
+          <path d="M12 16 22 26M36 12 28 20" stroke="#3a4148"></path>
+        </g>
+      </pattern>
+    </defs>
+    <rect x="34" y="330" width="572" height="14" fill="#d5dbdf" stroke="#1d2125" stroke-width="2.5"></rect>
+
+    <g stroke="#1d2125" stroke-width="2.5" stroke-linejoin="round">
+      <g data-el="part"><path data-el="part-shape" fill="url(#chips)"></path></g>
+      <g data-el="pin">
+        <path d="M272 330v-16h12V186q0-8 8-8h56q8 0 8 8v128h12v16z" fill="#a9b2b9"></path>
+      </g>
+      <g data-el="left"><path d="M150 330V190h52v112h70v28z" fill="var(--mould)"></path></g>
+      <g data-el="right"><path d="M490 330V190h-52v112h-70v28z" fill="var(--mould)"></path></g>
+      <g data-el="bolts" fill="#d5dbdf">
+        <path d="M128 226h14v28h-14zM498 226h14v28h-14z"></path>
+        <path d="M142 232h8v16h-8zM490 232h8v16h-8z"></path>
+      </g>
+      <g data-el="piston">
+        <path d="M190 100h260v34h-14v78h-78v-78h-76v78h-78v-78h-14z" fill="#d5dbdf"></path>
+      </g>
+      <g data-el="clamp">
+        <path d="M296 46h48v26h-48zM311 72h18v56h-18z" fill="#2b3036"></path>
+        <path d="M320 46V20h302v362H320v-30" fill="none" stroke="#2b3036" stroke-width="16"></path>
+      </g>
+    </g>
+  </svg>
+
+  <Fragment slot="controls">
+    <p class="say" data-el="say" aria-live="polite"></p>
+    <Slider name="mould-t" label="Step" min={0} max={5} step="any" value={0} shown="1 of 6" />
+    <div class="buttons">
+      <button class="button" type="button" data-el="back">Back</button>
+      <button class="button" type="button" data-el="next">Next step</button>
+    </div>
+  </Fragment>
+</Demo>
+
+<script>
+  import { clamp, demo, el, input, keyframe, tween } from '../../scripts/demo';
+
+  const steps = [
+    'Start with the mould in pieces: two base halves and a pin that will leave the hole.',
+    'Close the halves around the pin and bolt them together.',
+    'Mix chopped fibre with resin and hardener, then pack it in layer by layer.',
+    'Push the piston in and clamp it for at least two days. The fibre packs down and the resin cures.',
+    'Undo the bolts. The halves pull away sideways, so nothing has to slide past the cured part.',
+    'Lift the part off the pin. The hole is already in it.',
+  ];
+
+  demo('mould', (root) => {
+    const slider = input(root, 'mould-t');
+    const out = el(root, 'mould-t-out');
+    const say = el(root, 'say');
+    const back = el<HTMLButtonElement>(root, 'back');
+    const next = el<HTMLButtonElement>(root, 'next');
+    let stop = () => {};
+    let step = -1;
+
+    function draw(t: number) {
+      const half = keyframe([92, 0, 0, 0, 96, 96], t);
+      const pin = keyframe([-120, 0, 0, 0, 0, 0], t);
+      const fill = keyframe([0, 0, 100, 62, 62, 62], t);
+      const piston = keyframe([-240, -240, -200, 28, -240, -240], t);
+      const lift = keyframe([0, 0, 0, 0, 0, -165], t);
+      const bolts = keyframe([0, 1, 1, 1, 0, 0], t);
+      const clamped = clamp(1 - Math.abs(t - 3) * 3, 0, 1);
+      const move = (name: string, x: number, y: number) =>
+        el(root, name).setAttribute('transform', `translate(${x} ${y})`);
+      move('left', -half, 0);
+      move('right', half, 0);
+      move('pin', 0, pin);
+      move('piston', 0, piston);
+      move('part', 0, lift);
+      el(root, 'bolts').style.opacity = String(bolts);
+      el(root, 'clamp').style.opacity = String(clamped);
+      // The part is a ring, so a cut through it shows two blocks.
+      const y = 302 - fill;
+      el(root, 'part-shape').setAttribute(
+        'd',
+        fill > 1 ? `M202 302V${y}h82v${fill}zM356 302V${y}h82v${fill}z` : '',
+      );
+      el(root, 'part').style.opacity = fill > 1 ? '1' : '0';
+
+      const now = Math.round(t);
+      out.textContent = `${now + 1} of 6`;
+      if (now !== step) {
+        step = now;
+        say.textContent = steps[step];
+        slider.setAttribute('aria-valuetext', `Step ${step + 1}: ${steps[step]}`);
+        back.disabled = step === 0;
+        next.textContent = step === 5 ? 'Start again' : 'Next step';
+      }
+    }
+
+    const go = (to: number) => {
+      stop();
+      stop = tween(Number(slider.value), to, 900, (v) => {
+        slider.value = String(v);
+        draw(v);
+      });
+    };
+    slider.addEventListener('input', () => {
+      stop();
+      draw(Number(slider.value));
+    });
+    slider.addEventListener('keydown', (e) => {
+      const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!by) return;
+      e.preventDefault();
+      go(clamp(step + by, 0, 5));
+    });
+    back.addEventListener('click', () => go(Math.max(0, step - 1)));
+    next.addEventListener('click', () => go(step === 5 ? 0 : step + 1));
+    draw(0);
+  });
+</script>

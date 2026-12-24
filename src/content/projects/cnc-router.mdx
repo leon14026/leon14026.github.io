@@ -12,7 +12,10 @@ coverAlt: "CAD model of the router: a slotted bed on a steel-legged table with a
 coverCaption: "The full assembly in SOLIDWORKS."
 coverFit: fit
 video: https://youtu.be/obxa0CVkVKY
+try: { id: cnc, label: "Drive the router" }
 ---
+
+import Cnc from '../../components/demos/Cnc.astro';
 
 ## The brief
 
@@ -30,6 +33,8 @@ Hobbyists want a CNC router that gives clean, repeatable cuts without the cost a
 I was the team’s lead drafter. I built the full virtual prototype in SOLIDWORKS and Fusion 360 and ran tolerance stack-ups, clearance checks and structural checks on the critical sub-assemblies. I also produced the drawings, BOMs and design rationale needed to build the machine.
 
 <Figure name="cnc-router/gantry-drawing" alt="Assembly drawing of the gantry with numbered balloons, a parts list and a title block." caption="One of the drawings: the gantry assembly and its parts list." size="wide" />
+
+<Cnc />
 
 ## Decisions
 

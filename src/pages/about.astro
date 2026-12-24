@@ -2,9 +2,15 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { awards, certifications, skills } from '../data/resume';
+import { matches } from '../lib/match';
+import { getProjects, searchText } from '../lib/projects';
 import booth from '../assets/leon-rsx-booth.jpg';
 
 const base = import.meta.env.BASE_URL;
+
+// A skill links to the projects that used it, when there are any.
+const texts = (await getProjects()).map(searchText);
+const used = (skill: string) => texts.some((t) => matches(t, skill));
 ---
 
 <BaseLayout
@@ -48,12 +54,24 @@ const base = import.meta.env.BASE_URL;
 
     <section aria-labelledby="skills-h">
       <h2 id="skills-h">What I work with</h2>
+      <p class="hint">The linked ones show the projects I used them on.</p>
       <dl class="skills">
         {
           skills.map((s) => (
             <div>
               <dt>{s.area}</dt>
-              <dd>{s.items}</dd>
+              <dd>
+                {s.items.split(', ').map((item, i) => (
+                  <Fragment>
+                    {i > 0 && ', '}
+                    {used(item) ? (
+                      <a href={`${base}projects/?q=${encodeURIComponent(item)}`}>{item}</a>
+                    ) : (
+                      item
+                    )}
+                  </Fragment>
+                ))}
+              </dd>
             </div>
           ))
         }
@@ -123,6 +141,9 @@ const base = import.meta.env.BASE_URL;
   }
   section {
     margin-top: clamp(3.5rem, 7vw, 5.5rem);
+  }
+  .hint {
+    margin-top: 0.5rem;
   }
   .skills {
     margin: 1.5rem 0 0;

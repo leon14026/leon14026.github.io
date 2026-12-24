@@ -28,7 +28,7 @@ const src = file.default;
 const widths = [480, 800, 1200, 1600].filter((w) => w < src.width).concat(src.width);
 ---
 
-<figure class:list={[size]} style={`--w:${src.width}px`}>
+<figure data-zoom class:list={[size]} style={`--w:${src.width}px`}>
   <Image src={src} alt={alt} widths={widths} sizes={size === 'wide' ? '(max-width: 64rem) 100vw, 60rem' : '(max-width: 48rem) 100vw, 44rem'} />
   {caption && <figcaption>{caption}</figcaption>}
 </figure>

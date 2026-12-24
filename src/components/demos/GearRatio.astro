@@ -1,0 +1,121 @@
+---
+/** Lower-limb exoskeleton: assistance against gear ratio, read from the report's plot. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="ratio"
+  title="Pick the gear ratio"
+  hint="One motor has to give each joint at least 20% of the effort of walking. Find a ratio that works for both."
+  note="The ten marked ratios are read off the plot in our report. Values between them are straight lines, as in the original."
+>
+  <div class="chart" data-el="chart"></div>
+  <Fragment slot="controls">
+    <Slider name="ratio-n" label="Gear ratio" min={1} max={46} value={3} shown="3:1" />
+    <dl class="readouts">
+      <div><dt>Hip</dt><dd data-el="hip"></dd></div>
+      <div><dt>Knee</dt><dd data-el="knee-r"></dd></div>
+    </dl>
+    <p class="say" data-el="say" aria-live="polite"></p>
+    <div class="buttons">
+      <button class="button" type="button" data-to="11">Best for the hip</button>
+      <button class="button" type="button" data-to="16">Best for the knee</button>
+      <button class="button" type="button" data-to="10">The motor we chose</button>
+    </div>
+  </Fragment>
+</Demo>
+
+<script>
+  import { demo, el, input, onDrag, onWidth, svg, tween } from '../../scripts/demo';
+
+  const N = [1, 6, 11, 16, 21, 26, 31, 36, 41, 46];
+  const HIP = [8.2, 36.2, 46.9, 43.3, 23.4, 14.7, 12.4, 10.9, 9.9, 8.8];
+  const KNEE = [16.6, 55.4, 71, 74.1, 71.8, 62.2, 49.9, 34.8, 20.8, 13.2];
+  function read(series: number[], n: number) {
+    const i = Math.min(Math.floor((n - 1) / 5), N.length - 2);
+    return series[i] + ((n - N[i]) / 5) * (series[i + 1] - series[i]);
+  }
+
+  demo('ratio', (root) => {
+    const chart = el(root, 'chart');
+    const slider = input(root, 'ratio-n');
+    let place = (_n: number) => {};
+    let toN = (_x: number) => 1;
+
+    onWidth(chart, (w) => {
+      const h = Math.max(230, Math.min(340, w * 0.5));
+      const m = { l: 38, r: 48, t: 14, b: 40 };
+      const x = (n: number) => m.l + ((n - 1) / 45) * (w - m.l - m.r);
+      const y = (v: number) => h - m.b - (v / 80) * (h - m.t - m.b);
+      toN = (px) => 1 + ((px - m.l) / (w - m.l - m.r)) * 45;
+      const s = svg('svg', { width: w, height: h, role: 'img', 'aria-label': 'Line chart of hip and knee assistance against gear ratio.', class: 'drag' });
+      for (const v of [0, 20, 40, 60, 80]) {
+        if (v !== 20) s.append(svg('line', { class: 'grid', x1: m.l, x2: w - m.r, y1: y(v), y2: y(v) }));
+        s.append(svg('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }, `${v}%`));
+      }
+      s.append(svg('line', { x1: m.l, x2: w - m.r, y1: y(20), y2: y(20), stroke: 'var(--ink)', 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }));
+      for (const n of [1, 11, 21, 31, 41]) s.append(svg('text', { x: x(n), y: h - m.b + 18, 'text-anchor': 'middle' }, String(n)));
+      s.append(svg('text', { x: (m.l + w - m.r) / 2, y: h - 4, 'text-anchor': 'middle' }, 'Gear ratio'));
+      for (const [series, colour, name] of [[HIP, 'var(--series)', 'Hip'], [KNEE, 'var(--mould)', 'Knee']] as const) {
+        s.append(svg('polyline', { points: N.map((n, i) => `${x(n)},${y(series[i])}`).join(' '), fill: 'none', stroke: colour, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+        N.forEach((n, i) => s.append(svg('circle', { cx: x(n), cy: y(series[i]), r: 3, fill: colour })));
+        s.append(svg('text', { class: 'strong', x: w - m.r + 8, y: y(series[9]) + (name === 'Hip' ? 10 : -2) }, name));
+      }
+      if (w > 480) s.append(svg('text', { class: 'tag', x: x(32), y: y(20) - 7, 'text-anchor': 'middle' }, 'Needed: 20%'));
+      const line = svg('line', { y1: m.t, y2: h - m.b, stroke: 'var(--ink)', 'stroke-width': 1.5 });
+      const dots = [svg('circle', { r: 7, fill: 'var(--series)', stroke: 'var(--ground)', 'stroke-width': 2 }), svg('circle', { r: 7, fill: 'var(--mould)', stroke: 'var(--ground)', 'stroke-width': 2 })];
+      s.append(line, ...dots);
+      place = (n) => {
+        line.setAttribute('x1', String(x(n)));
+        line.setAttribute('x2', String(x(n)));
+        [HIP, KNEE].forEach((series, i) => {
+          dots[i].setAttribute('cx', String(x(n)));
+          dots[i].setAttribute('cy', String(y(read(series, n))));
+        });
+      };
+      chart.replaceChildren(s);
+      onDrag(s, (e) => {
+        const n = toN(e.clientX - s.getBoundingClientRect().left);
+        slider.value = String(Math.round(n));
+        draw();
+      });
+      draw();
+    });
+
+    function draw(n = Number(slider.value)) {
+      place(n);
+      const hip = read(HIP, n);
+      const knee = read(KNEE, n);
+      const shown = Math.round(n);
+      el(root, 'ratio-n-out').textContent = `${shown}:1`;
+      slider.setAttribute('aria-valuetext', `${shown} to 1`);
+      el(root, 'hip').textContent = `${Math.round(hip)}%`;
+      el(root, 'knee-r').textContent = `${Math.round(knee)}%`;
+      const both = hip >= 20 && knee >= 20;
+      el(root, 'say').textContent =
+        shown === 10
+          ? 'Both joints clear 20%. This is the gearbox already built into the AK40-10 motor we chose, so nothing extra has to be carried.'
+          : both
+            ? 'Both joints clear 20%. Anything from about 4:1 to 22:1 does.'
+            : n < 10
+              ? 'Not enough reduction. The motor is fast but too weak at the joint.'
+              : 'Too much reduction. The motor is strong but runs out of speed before the leg does.';
+    }
+    let stop = () => {};
+    slider.addEventListener('input', () => {
+      stop();
+      draw();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-to]').forEach((b) =>
+      b.addEventListener('click', () => {
+        stop();
+        const to = Number(b.dataset.to);
+        stop = tween(Number(slider.value), to, 600, (v) => {
+          slider.value = String(Math.round(v));
+          draw(v);
+        });
+      }),
+    );
+  });
+</script>

@@ -1,0 +1,176 @@
+---
+/** The team's weighted decision matrix, with weights you can change. */
+import Demo from './Demo.astro';
+const options = ['Pockets', 'Slits', 'Conductive fibre'];
+const rows = [
+  { what: 'Signal quality', weight: 5, scores: [2, 4, 4] },
+  { what: 'Skin contact', weight: 3, scores: [2, 4, 3] },
+  { what: 'Freedom to move', weight: 3, scores: [3, 4, 2] },
+];
+---
+
+<Demo
+  kind="matrix"
+  title="Would you have picked slits?"
+  hint="These are the team’s scores, out of 5. Change how much each one matters."
+>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">What matters</th>
+        <th scope="col">Weight</th>
+        {options.map((o) => <th scope="col">{o}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((r, i) => (
+          <tr data-scores={r.scores.join(',')}>
+            <th scope="row" id={`mx-${i}`}>{r.what}</th>
+            <td class="weight">
+              <button type="button" data-by="-1" aria-label={`${r.what} matters less`}>−</button>
+              <output data-start={r.weight}>{r.weight}</output>
+              <button type="button" data-by="1" aria-label={`${r.what} matters more`}>+</button>
+            </td>
+            {r.scores.map((s) => <td>{s}</td>)}
+          </tr>
+        ))
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td></td>
+        {options.map((_, j) => <td data-total={j}>{rows.reduce((t, r) => t + r.weight * r.scores[j], 0)}</td>)}
+      </tr>
+    </tfoot>
+  </table>
+  <Fragment slot="controls">
+    <p class="say" data-el="say" aria-live="polite">Slits win with the team’s weights.</p>
+    <div class="buttons"><button class="button" type="button" data-el="reset">Back to the team’s weights</button></div>
+  </Fragment>
+</Demo>
+
+<style>
+  .demo-stage table,
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--ground);
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 0.6rem 0.6rem !important;
+  }
+  th:first-child {
+    padding-left: 1.1rem !important;
+  }
+  .weight {
+    white-space: nowrap;
+  }
+  .weight output {
+    display: inline-block;
+    width: 1.6rem;
+    text-align: center;
+    font-weight: 700;
+  }
+  .weight button {
+    width: 2rem;
+    height: 2rem;
+    border: 1.5px solid var(--ink);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .weight button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .weight button:disabled {
+    opacity: 0.35;
+  }
+  tfoot td {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  tfoot :global(.best) {
+    background: var(--mould);
+    color: var(--on-mould);
+  }
+  tfoot th,
+  tfoot td {
+    border-bottom: 0;
+  }
+  @media (max-width: 34rem) {
+    table {
+      font-size: 0.86rem;
+    }
+    th,
+    td {
+      padding: 0.5rem 0.3rem !important;
+    }
+    th:first-child {
+      padding-left: 0.6rem !important;
+    }
+    .weight button {
+      width: 1.75rem;
+    }
+    .weight output {
+      width: 1.2rem;
+    }
+  }
+</style>
+
+<script>
+  import { demo, el } from '../../scripts/demo';
+
+  demo('matrix', (root) => {
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>('tbody tr')].map((tr) => ({
+      scores: tr.dataset.scores!.split(',').map(Number),
+      out: tr.querySelector('output')!,
+      buttons: [...tr.querySelectorAll('button')],
+    }));
+    const totals = [...root.querySelectorAll<HTMLElement>('[data-total]')];
+    const names = ['Pockets', 'Slits', 'Conductive fibre'];
+    const weight = (r: (typeof rows)[number]) => Number(r.out.textContent);
+
+    function draw() {
+      const sums = totals.map((_, j) => rows.reduce((t, r) => t + weight(r) * r.scores[j], 0));
+      const top = Math.max(...sums);
+      totals.forEach((td, j) => {
+        td.textContent = String(sums[j]);
+        td.classList.toggle('best', sums[j] === top);
+      });
+      rows.forEach((r) => {
+        r.buttons[0].disabled = weight(r) <= 0;
+        r.buttons[1].disabled = weight(r) >= 5;
+      });
+      const best = names.filter((_, j) => sums[j] === top);
+      const team = rows.every((r) => r.out.dataset.start === r.out.textContent);
+      el(root, 'say').textContent =
+        top === 0
+          ? 'If nothing matters, every option ties.'
+          : team
+            ? 'Slits win with the team’s weights.'
+            : best.length > 1
+              ? `${best.join(' and ')} tie. Conductive fibre only catches up when signal quality is all you care about.`
+              : 'Slits still win. They score at least as high as the others on every line, so no set of weights beats them.';
+    }
+    rows.forEach((r) =>
+      r.buttons.forEach((b) =>
+        b.addEventListener('click', () => {
+          r.out.textContent = String(weight(r) + Number(b.dataset.by));
+          draw();
+        }),
+      ),
+    );
+    el(root, 'reset').addEventListener('click', () => {
+      rows.forEach((r) => (r.out.textContent = r.out.dataset.start!));
+      draw();
+    });
+    draw();
+  });
+</script>

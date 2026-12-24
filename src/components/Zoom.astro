@@ -1,0 +1,130 @@
+---
+/** Opens any picture on a case study at full size, with the others a step away. */
+---
+
+<dialog class="zoom" id="zoom" aria-label="Picture viewer">
+  <div class="bar">
+    <p data-el="count"></p>
+    <button type="button" data-el="prev">Previous</button>
+    <button type="button" data-el="next">Next</button>
+    <button type="button" data-el="close">Close</button>
+  </div>
+  <img alt="" data-el="pic" />
+  <p class="cap" data-el="cap"></p>
+</dialog>
+
+<script>
+  const box = document.querySelector<HTMLDialogElement>('#zoom');
+  const pics = [...document.querySelectorAll<HTMLImageElement>('[data-zoom] img')];
+  if (box && pics.length) {
+    const part = <T extends HTMLElement>(n: string) => box.querySelector<T>(`[data-el="${n}"]`)!;
+    const pic = part<HTMLImageElement>('pic');
+    let i = 0;
+
+    /** The largest version in the srcset. */
+    const largest = (img: HTMLImageElement) =>
+      img.srcset
+        .split(',')
+        .map((s) => s.trim().split(' '))
+        .sort((a, b) => parseInt(b[1]) - parseInt(a[1]))[0]?.[0] || img.src;
+
+    function show(n: number) {
+      i = (n + pics.length) % pics.length;
+      const img = pics[i];
+      pic.src = largest(img);
+      pic.alt = img.alt;
+      part('cap').textContent = img.closest('figure')?.querySelector('figcaption')?.textContent ?? '';
+      part('count').textContent = `${i + 1} of ${pics.length}`;
+    }
+    pics.forEach((img, n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'zoom-open';
+      b.setAttribute('aria-label', `Enlarge: ${img.alt}`);
+      img.replaceWith(b);
+      b.append(img);
+      b.addEventListener('click', () => {
+        show(n);
+        box.showModal();
+      });
+    });
+    const many = pics.length > 1;
+    part('prev').hidden = part('next').hidden = part('count').hidden = !many;
+    part('prev').addEventListener('click', () => show(i - 1));
+    part('next').addEventListener('click', () => show(i + 1));
+    part('close').addEventListener('click', () => box.close());
+    box.addEventListener('click', (e) => e.target === box && box.close());
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(i - 1);
+      if (e.key === 'ArrowRight') show(i + 1);
+    });
+  }
+</script>
+
+<style is:global>
+  .zoom-open {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
+  .zoom {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: 0.75rem 1.25rem 1.25rem;
+    border: 0;
+    background: var(--bench);
+    color: var(--on-bench);
+  }
+  .zoom[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+  .zoom .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .zoom .bar p {
+    margin-right: auto;
+  }
+  .zoom .bar button {
+    padding: 0.5rem 0.9rem;
+    border: 1.5px solid currentColor;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .zoom .bar button[data-el='close'] {
+    margin-left: auto;
+  }
+  .zoom .bar p:not([hidden]) ~ button[data-el='close'] {
+    margin-left: 0;
+  }
+  .zoom .bar button:hover {
+    background: var(--on-bench);
+    color: var(--bench);
+  }
+  .zoom :focus-visible {
+    outline-color: var(--bench-link);
+  }
+  .zoom img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .zoom .cap {
+    max-width: 70ch;
+    margin-inline: auto;
+    text-align: center;
+    line-height: 1.45;
+  }
+</style>

@@ -14,7 +14,11 @@ coverCaption: "The research page. These are simulated results on past data, not 
 coverFit: whole
 demo: https://leon14026.github.io/Stock-tracker/
 repo: https://github.com/leon14026/Stock-tracker
+try: { id: echo, label: "Compare the strategies" }
+embed: true
 ---
+
+import EchoChart from '../../components/demos/EchoChart.astro';
 
 It’s easy to build a stock model that looks brilliant on old data. This project is about making that hard: the same data, the same costs and the same rules for every model, with the results published whichever way they go.
 
@@ -28,6 +32,8 @@ It only trades on paper. It isn’t financial advice.
 - **A check on luck.** Random picks compete too. A model that can’t beat them has no skill.
 
 ## What it shows so far
+
+<EchoChart />
 
 **Trading every day loses.** From December 2020 to November 2025, all eight daily strategies lost money after costs, from −17% to −74%. Holding XIU, a fund that tracks the TSX 60, gained 102%.
 

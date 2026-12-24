@@ -1,0 +1,120 @@
+---
+/** Strain gauge and Wheatstone bridge: how small the signal really is. */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+---
+
+<Demo
+  kind="gauge"
+  title="Read a strain gauge"
+  hint="Pull on the sample. The gauge glued to it stretches too, and its resistance goes up."
+  note="Worked out for one 350 Ω gauge with a typical gauge factor of 2 and a 5 V supply. The stretch is drawn 60 times larger than it is."
+>
+  <div class="pair">
+    <svg viewBox="0 0 360 230" role="img" aria-label="A composite sample with a strain gauge glued to the middle, being pulled at both ends.">
+      <g stroke="#1d2125" stroke-width="2.5" stroke-linejoin="round">
+        <path data-el="sample" fill="#2b3036"></path>
+        <path data-el="foil" fill="#f1c9a5"></path>
+      </g>
+      <path data-el="wire" fill="none" stroke="#1d2125" stroke-width="3" stroke-linejoin="round"></path>
+      <path data-el="leads" fill="none" stroke="var(--mould)" stroke-width="3.5"></path>
+      <g data-el="pull" stroke="var(--ink)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path data-el="pull-l"></path>
+        <path data-el="pull-r"></path>
+      </g>
+    </svg>
+    <svg viewBox="0 0 360 230" role="img" aria-label="A Wheatstone bridge of four resistors. The gauge is one of them, and a meter reads across the middle.">
+      <g fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round">
+        <path d="M180 18 82 115 180 212 278 115z"></path>
+        <path d="M82 115h63M215 115h63"></path>
+      </g>
+      <g stroke="var(--ink)" stroke-width="3" fill="var(--ground)">
+        <rect x="104" y="55" width="54" height="22" transform="rotate(-45 131 66)"></rect>
+        <rect x="104" y="153" width="54" height="22" transform="rotate(45 131 164)"></rect>
+        <rect x="202" y="153" width="54" height="22" transform="rotate(-45 229 164)"></rect>
+        <rect x="202" y="55" width="54" height="22" transform="rotate(45 229 66)" style="fill:var(--mould)"></rect>
+        <circle cx="180" cy="115" r="35"></circle>
+      </g>
+      <line data-el="needle" x1="180" y1="138" x2="180" y2="90" stroke="var(--mould)" stroke-width="4" stroke-linecap="round"></line>
+      <circle cx="180" cy="138" r="4" fill="var(--ink)"></circle>
+      <text x="262" y="58" font-size="19" font-weight="650" fill="var(--ink)">Gauge</text>
+    </svg>
+  </div>
+
+  <Fragment slot="controls">
+    <Slider name="strain" label="Pull" min={0} max={3000} step={50} value={0} shown="0 microstrain" />
+    <dl class="readouts">
+      <div><dt>A 100 mm sample stretches</dt><dd data-el="stretch">0.00 mm</dd></div>
+      <div><dt>Gauge resistance</dt><dd data-el="ohms">350.00 Ω</dd></div>
+      <div><dt>Bridge output</dt><dd data-el="volts">0.00 mV</dd></div>
+    </dl>
+    <p class="say" data-el="say"></p>
+  </Fragment>
+</Demo>
+
+<style>
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  @media (max-width: 34rem) {
+    .pair {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { demo, el, input } from '../../scripts/demo';
+
+  demo('gauge', (root) => {
+    const slider = input(root, 'strain');
+    const path = (name: string, d: string) => el(root, name).setAttribute('d', d);
+
+    function draw() {
+      const micro = Number(slider.value);
+      const e = micro * 1e-6;
+      const ohms = 350 * (1 + 2 * e);
+      const mv = (5000 * (2 * e)) / (4 + 4 * e);
+      const k = 1 + e * 60;
+
+      const x = (v: number) => (180 + v * k).toFixed(1); // along the pull
+      const w = 1 - e * 18; // it also gets slightly thinner
+      const y = (v: number) => (115 + v * w).toFixed(1);
+      path(
+        'sample',
+        `M${x(-132)} ${y(-52)}H${x(-92)}Q${x(-78)} ${y(-30)} ${x(-62)} ${y(-30)}H${x(62)}Q${x(78)} ${y(-30)} ${x(92)} ${y(-52)}H${x(132)}V${y(52)}H${x(92)}Q${x(78)} ${y(30)} ${x(62)} ${y(30)}H${x(-62)}Q${x(-78)} ${y(30)} ${x(-92)} ${y(52)}H${x(-132)}z`,
+      );
+      path('foil', `M${x(-46)} ${y(-20)}H${x(46)}V${y(20)}H${x(-46)}z`);
+      let d = `M${x(-40)} ${y(14)}`;
+      for (let i = 0; i < 6; i++) {
+        const row = 14 - i * 5.2;
+        const end = i % 2 ? -34 : 38;
+        d += `H${x(end)}`;
+        if (i < 5) d += `V${y(row - 5.2)}`;
+      }
+      path('wire', d + `H${x(-40)}`);
+      path('leads', `M${x(-40)} ${y(14)}C${x(-60)} 170 120 180 110 226M${x(-40)} ${y(-12)}C${x(-70)} 60 130 40 118 4`);
+      const a = 8 + e * 5000;
+      const lx = Number(x(-132)) - 6;
+      const rx = Number(x(132)) + 6;
+      path('pull-l', `M${lx} 115h${-a}m9 -8l-9 8 9 8`);
+      path('pull-r', `M${rx} 115h${a}m-9 -8l9 8 -9 8`);
+      el(root, 'pull').style.opacity = micro ? '1' : '.25';
+      el(root, 'needle').setAttribute('transform', `rotate(${(mv / 7.5) * 52} 180 138)`);
+
+      el(root, 'strain-out').textContent = `${micro} microstrain`;
+      slider.setAttribute('aria-valuetext', `${micro} microstrain`);
+      el(root, 'stretch').textContent = `${(e * 100).toFixed(2)} mm`;
+      el(root, 'ohms').textContent = `${ohms.toFixed(2)} Ω`;
+      el(root, 'volts').textContent = `${mv.toFixed(2)} mV`;
+      el(root, 'say').textContent = micro
+        ? `The resistance changed by ${(ohms - 350).toFixed(2)} Ω, or ${((ohms / 350 - 1) * 100).toFixed(2)}%. That is why the signal goes through a bridge and a 20-bit amplifier before the Arduino sees it.`
+        : 'With no pull, the four resistors balance and the meter reads zero.';
+    }
+    slider.addEventListener('input', draw);
+    draw();
+  });
+</script>

@@ -1,0 +1,147 @@
+---
+/**
+ * Mix the six ETFs. Uses the returns and volatilities in the repo's metrics.csv
+ * and the correlations printed on its correlation chart (two decimals).
+ */
+import Demo from './Demo.astro';
+import Slider from './Slider.astro';
+const funds = [
+  ['XIC', 'Canadian stocks'],
+  ['VFV', 'US stocks'],
+  ['XEF', 'international'],
+  ['XBB', 'Canadian bonds'],
+  ['XEQT', 'all stocks'],
+  ['XGRO', '80% stocks'],
+];
+---
+
+<Demo
+  kind="mix"
+  title="Make your own mix"
+  hint="Move the sliders and watch where your portfolio lands. Up is more return, left is a smoother ride."
+  note="Covers January 2021 to April 2026 only, and assumes the mix is rebalanced every day, so the equal split reads 0.1 points above the table. A look back, not a forecast or investment advice."
+>
+  <div class="chart" data-el="chart"></div>
+  <Fragment slot="controls">
+    <dl class="readouts">
+      <div><dt>Return per year</dt><dd data-el="ret"></dd></div>
+      <div><dt>Volatility</dt><dd data-el="vol"></dd></div>
+      <div><dt>Sharpe ratio</dt><dd data-el="sharpe"></dd></div>
+    </dl>
+    <p class="say" data-el="say"></p>
+    <div class="buttons">
+      <button class="button" type="button" data-mix="1,1,1,1,1,1">Equal split</button>
+      <button class="button" type="button" data-mix="1,1,1,0,1,1">Drop the bonds</button>
+      <button class="button" type="button" data-mix="6,0,0,4,0,0">60% XIC, 40% bonds</button>
+      <button class="button" type="button" data-mix="1,0,0,0,0,0">Only XIC</button>
+    </div>
+    <div class="demo-fields">
+      {funds.map(([t, what], i) => <Slider name={`mix-${i}`} label={`${t}, ${what}`} min={0} max={100} step="any" value={100 / 6} shown="17%" />)}
+    </div>
+  </Fragment>
+</Demo>
+
+<script>
+  import { clamp, demo, el, input, onWidth, svg } from '../../scripts/demo';
+
+  const NAMES = ['XIC', 'VFV', 'XEF', 'XBB', 'XEQT', 'XGRO'];
+  const RET = [16.2861, 16.0712, 10.3606, -0.3501, 13.6095, 10.5534];
+  const VOL = [12.9988, 14.8058, 13.354, 6.5032, 12.9895, 10.9339];
+  const COR = [
+    [1, 0.69, 0.73, 0.15, 0.85, 0.84],
+    [0.69, 1, 0.73, 0.13, 0.92, 0.9],
+    [0.73, 0.73, 1, 0.2, 0.87, 0.87],
+    [0.15, 0.13, 0.2, 1, 0.17, 0.26],
+    [0.85, 0.92, 0.87, 0.17, 1, 0.97],
+    [0.84, 0.9, 0.87, 0.26, 0.97, 1],
+  ];
+  const SAFE = Math.log(1.04);
+  function mix(w: number[]) {
+    let mean = 0;
+    let variance = 0;
+    w.forEach((a, i) => {
+      mean += a * (Math.log(1 + RET[i] / 100) + (VOL[i] / 100) ** 2 / 2);
+      w.forEach((b, j) => (variance += (a * b * COR[i][j] * VOL[i] * VOL[j]) / 1e4));
+    });
+    const vol = Math.sqrt(variance);
+    return { ret: (Math.exp(mean - variance / 2) - 1) * 100, vol: vol * 100, sharpe: (mean - SAFE) / vol };
+  }
+
+  demo('mix', (root) => {
+    const chart = el(root, 'chart');
+    const sliders = NAMES.map((_, i) => input(root, `mix-${i}`));
+    let place = (_v: number, _r: number) => {};
+    const pct = (v: number) => `${v.toFixed(1)}%`.replace('-', '−');
+
+    function draw() {
+      const raw = sliders.map((s) => Number(s.value));
+      const sum = raw.reduce((a, b) => a + b, 0);
+      const w = raw.map((v) => (sum ? v / sum : 0));
+      sliders.forEach((s, i) => {
+        const text = `${Math.round(w[i] * 100)}%`;
+        el(root, `mix-${i}-out`).textContent = text;
+        s.setAttribute('aria-valuetext', `${text} of the mix`);
+      });
+      const say = el(root, 'say');
+      const m = mix(w);
+      el(root, 'ret').textContent = pct(m.ret);
+      el(root, 'vol').textContent = pct(m.vol);
+      el(root, 'sharpe').textContent = m.sharpe.toFixed(2).replace('-', '−');
+      const parts = w.reduce((t, a, i) => t + a * VOL[i], 0);
+      const only = Math.max(...w) > 0.995;
+      say.textContent = only
+        ? 'One fund, so there is nothing to smooth it out.'
+        : `On their own, these funds average ${pct(parts)} volatility. Mixing them took off ${(parts - m.vol).toFixed(1)} points, because they don’t all move together.`;
+      place(m.vol, m.ret);
+    }
+
+    onWidth(chart, (w) => {
+      const h = clamp(w * 0.55, 260, 380);
+      const m = { l: 46, r: 20, t: 16, b: 42 };
+      const x = (v: number) => m.l + ((v - 4) / 13) * (w - m.l - m.r);
+      const y = (v: number) => h - m.b - ((v + 2) / 21) * (h - m.t - m.b);
+      const s = svg('svg', { width: w, height: h, role: 'img', 'aria-label': 'Scatter chart of return against volatility for each fund and your mix.' });
+      for (const v of [0, 5, 10, 15]) {
+        s.append(svg('line', { class: v ? 'grid' : 'axis', x1: m.l, x2: w - m.r, y1: y(v), y2: y(v) }));
+        s.append(svg('text', { x: m.l - 7, y: y(v) + 4, 'text-anchor': 'end' }, `${v}%`));
+      }
+      for (const v of [5, 8, 11, 14]) s.append(svg('text', { x: x(v), y: h - m.b + 18, 'text-anchor': 'middle' }, `${v}%`));
+      s.append(svg('text', { x: (m.l + w - m.r) / 2, y: h - 4, 'text-anchor': 'middle' }, 'Volatility'));
+      const offs = [[-10, -4, 'end'], [10, 4, 'start'], [10, 5, 'start'], [10, -8, 'start'], [10, 5, 'start'], [-10, 14, 'end']] as const;
+      NAMES.forEach((n, i) => {
+        s.append(svg('circle', { cx: x(VOL[i]), cy: y(RET[i]), r: 5, fill: 'var(--steel)' }));
+        s.append(svg('text', { class: 'tag', x: x(VOL[i]) + offs[i][0], y: y(RET[i]) + offs[i][1], 'text-anchor': offs[i][2] }, n));
+      });
+      const dot = svg('circle', { r: 9, fill: 'var(--mould)', stroke: 'var(--ground)', 'stroke-width': 2.5 });
+      const label = svg('text', { class: 'strong tag', 'text-anchor': 'end' }, 'Your mix');
+      s.append(dot, label);
+      place = (v, r) => {
+        dot.setAttribute('cx', String(x(v)));
+        dot.setAttribute('cy', String(y(r)));
+        label.setAttribute('x', String(Math.max(x(v) - 15, m.l + 62)));
+        label.setAttribute('y', String(y(r) - 11));
+      };
+      chart.replaceChildren(s);
+      draw();
+    });
+    // The shares always add up to 100%, so moving one changes the others in proportion.
+    sliders.forEach((s, i) =>
+      s.addEventListener('input', () => {
+        const rest = 100 - Number(s.value);
+        const others = sliders.filter((_, j) => j !== i);
+        const sum = others.reduce((t, o) => t + Number(o.value), 0);
+        others.forEach((o) => (o.value = String(sum > 0.01 ? (Number(o.value) / sum) * rest : rest / 5)));
+        draw();
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-mix]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const v = b.dataset.mix!.split(',').map(Number);
+        const sum = v.reduce((a, c) => a + c, 0);
+        sliders.forEach((s, i) => (s.value = String((v[i] / sum) * 100)));
+        draw();
+      }),
+    );
+    draw();
+  });
+</script>

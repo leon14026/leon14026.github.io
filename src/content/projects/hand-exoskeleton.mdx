@@ -12,7 +12,10 @@ cover: ./images/hand-exoskeleton/hand-cad.jpg
 coverAlt: "CAD of a hand wearing the exoskeleton, with four close-ups: finger rings, back plate, motor pack and cable guide."
 coverCaption: "The full assembly, with close-ups of the finger rings, hand plate, motor pack and cable guide."
 coverFit: fit
+try: { id: finger, label: "Close the finger" }
 ---
+
+import Finger from '../../components/demos/Finger.astro';
 
 After a stroke, someone may be able to tense their forearm but not grip a cup. This device picks up that muscle signal and adds the force.
 
@@ -26,6 +29,8 @@ An armband picks up muscle activity. A Raspberry Pi 5 turns it into motor comman
 ## Why cables and a backpack
 
 Motors on the fingers would make the hand heavy, and the hand is the part that is already weak. Cables put the weight on the back and leave only light rings and guides on the fingers, with one degree of freedom each.
+
+<Finger />
 
 ## Opening the hand again
 

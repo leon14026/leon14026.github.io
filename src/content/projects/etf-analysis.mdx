@@ -12,7 +12,10 @@ coverAlt: "Line chart of cumulative returns for six ETFs and the equal-weight po
 coverCaption: "Cumulative returns, January 2021 to April 2026. The yellow line is the equal-weight portfolio."
 coverFit: fit
 repo: https://github.com/leon14026/etf-analysis
+try: { id: mix, label: "Make your own mix" }
 ---
+
+import EtfMix from '../../components/demos/EtfMix.astro';
 
 “Diversify” is standard advice. I wanted to see what it was worth for a Canadian investor over one real stretch of time.
 
@@ -29,6 +32,8 @@ I took six ETFs (Canadian, US and international equity, bonds, and two all-in-on
 | XBB, Canadian bonds | −0.4% | 6.5% | −0.62 | 17.5% |
 
 The Sharpe ratio is the return above a safe 4% a year, divided by volatility, so higher is better. The equal split scored 0.69 against an average of 0.50 for the single funds.
+
+<EtfMix />
 
 ## What I took from it
 
