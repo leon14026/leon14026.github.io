@@ -1,0 +1,135 @@
+---
+/**
+ * A picture you flip through by moving across it, with a button for touch and
+ * keyboard. `pics` are shown in order, the first one to start.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+export interface Pic {
+  src: ImageMetadata;
+  /** Short label shown in the corner, also the text alternative. */
+  label: string;
+  /** 'fit' shows all of it on white, for drawings and CAD. */
+  fit?: boolean;
+}
+interface Props {
+  pics: Pic[];
+  ratio: string;
+  sizes: string;
+  name: string;
+}
+const { pics, ratio, sizes, name } = Astro.props;
+---
+
+<div class="flip" data-flip style={`aspect-ratio:${ratio}`}>
+  {
+    pics.map((p, i) => (
+      <div class:list={['pic', { fit: p.fit }]} hidden={i > 0} data-label={p.label}>
+        <Image
+          src={p.src}
+          alt={`${name}: ${p.label}`}
+          widths={[400, 700, 1000, 1400].filter((w) => w < p.src.width).concat(p.src.width)}
+          sizes={sizes}
+        />
+      </div>
+    ))
+  }
+  <button type="button" class="next" hidden>
+    <span data-now>{pics[0].label}</span>
+    <span class="ticks" aria-hidden="true">
+      {pics.map((_, i) => <i class:list={{ on: i === 0 }} />)}
+    </span>
+    <span class="visually-hidden">Next picture</span>
+  </button>
+</div>
+
+<style>
+  .flip {
+    position: relative;
+    overflow: hidden;
+    background: var(--plate);
+  }
+  .pic {
+    position: absolute;
+    inset: 0;
+  }
+  .pic :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pic.fit {
+    background: #fff;
+  }
+  .pic.fit :global(img) {
+    object-fit: contain;
+  }
+  .next {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 0.8rem;
+    border: 0;
+    background: var(--bench);
+    color: var(--on-bench);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ticks {
+    display: flex;
+    gap: 4px;
+  }
+  .ticks i {
+    width: 14px;
+    height: 4px;
+    background: var(--bench-steel);
+    opacity: 0.5;
+  }
+  .ticks .on {
+    background: var(--mould);
+    opacity: 1;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-flip]').forEach((box) => {
+    const pics = [...box.querySelectorAll<HTMLElement>('.pic')];
+    const button = box.querySelector<HTMLButtonElement>('.next')!;
+    const now = box.querySelector<HTMLElement>('[data-now]')!;
+    const ticks = [...box.querySelectorAll('.ticks i')];
+    if (pics.length < 2) return;
+    button.hidden = false;
+    let at = 0;
+
+    function show(n: number) {
+      if (n === at) return;
+      at = n;
+      pics.forEach((p, i) => (p.hidden = i !== n));
+      ticks.forEach((t, i) => t.classList.toggle('on', i === n));
+      now.textContent = pics[n].dataset.label!;
+    }
+    // Get the others ready as soon as someone comes near, so they don't blink in.
+    const ready = () => pics.forEach((p) => (p.querySelector('img')!.loading = 'eager'));
+    box.addEventListener('pointerenter', ready, { once: true });
+    button.addEventListener('focus', ready, { once: true });
+
+    box.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || button.contains(e.target as Node)) return;
+      const r = box.getBoundingClientRect();
+      const n = Math.floor(((e.clientX - r.left) / r.width) * pics.length);
+      show(Math.min(Math.max(n, 0), pics.length - 1));
+    });
+    const next = () => show((at + 1) % pics.length);
+    button.addEventListener('click', next);
+    // On touch, a tap anywhere on the picture turns it over.
+    let touch = false;
+    box.addEventListener('pointerdown', (e) => (touch = e.pointerType !== 'mouse'));
+    box.addEventListener('click', (e) => touch && !button.contains(e.target as Node) && next());
+  });
+</script>

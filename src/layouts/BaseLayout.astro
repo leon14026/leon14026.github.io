@@ -111,14 +111,16 @@ const year = new Date().getFullYear();
       const current = () =>
         root.dataset.theme ??
         (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      button?.addEventListener('click', () => {
-        const next = current() === 'dark' ? 'light' : 'dark';
+      function setTheme(next: string) {
         root.dataset.theme = next;
         try {
           localStorage.setItem('theme', next);
         } catch {}
         document.dispatchEvent(new Event('themechange'));
-      });
+      }
+      button?.addEventListener('click', () => setTheme(current() === 'dark' ? 'light' : 'dark'));
+      // The arm on the home page can flip the lights too.
+      document.addEventListener('settheme', (e) => setTheme((e as CustomEvent<string>).detail));
 
       const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
       if (copy && navigator.clipboard) {
@@ -140,9 +142,9 @@ const year = new Date().getFullYear();
         border-bottom: 1px solid var(--line);
       }
       .site-header.on-mould {
-        background: var(--mould);
+        background: var(--band);
         border-bottom-color: transparent;
-        --ink: var(--on-mould);
+        --ink: var(--on-band);
         color: var(--ink);
       }
       .header-inner {
@@ -191,7 +193,7 @@ const year = new Date().getFullYear();
       }
       .on-mould a:focus-visible,
       .on-mould button:focus-visible {
-        outline-color: var(--on-mould);
+        outline-color: var(--on-band);
       }
       .site-footer {
         margin-top: clamp(4rem, 9vw, 7rem);

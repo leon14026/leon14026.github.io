@@ -18,6 +18,10 @@
     "@astrojs/mdx": "^8.2.1",
     "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/archivo": "^5.3.1",
-    "astro": "^7.5.2"
+    "astro": "^7.5.2",
+    "matter-js": "^0.20.0"
+  },
+  "devDependencies": {
+    "@types/matter-js": "^0.20.2"
   }
 }

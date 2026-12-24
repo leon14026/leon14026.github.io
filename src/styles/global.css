@@ -16,6 +16,9 @@
   --series: #1d4e9e;
   --mould: #f4561c;
   --on-mould: #1d2125;
+  /* The home page's top band. With the lights off it is lit by the arm's lamp. */
+  --band: var(--mould);
+  --on-band: var(--on-mould);
   --bench: #1d2125;
   --on-bench: #eef1f3;
   --bench-steel: #a6b0b8;
@@ -31,6 +34,8 @@
   --line: #373e46;
   --plate: #23282e;
   --stage: #4b5560;
+  --band: #3a1407;
+  --on-band: #ffe6da;
   --link: #9dbdf2;
   --bench: #0f1114;
 }
@@ -44,6 +49,8 @@
     --line: #373e46;
     --plate: #23282e;
   --stage: #4b5560;
+  --band: #3a1407;
+  --on-band: #ffe6da;
     --link: #9dbdf2;
     --bench: #0f1114;
   }

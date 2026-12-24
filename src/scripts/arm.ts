@@ -1,7 +1,8 @@
 /**
- * The rover arm in the home page hero: a two-link arm that follows the
- * pointer and can plug a USB stick into the box beside it, like the gripper
- * finger in the rover arm case study.
+ * The rover arm: a two-link arm that follows the pointer. On the home page it
+ * can plug a USB stick into the box beside it, flip the light switch on the
+ * box's side, and race the clock. `jointArm` is the same arm driven one joint
+ * at a time, for the rover arm page.
  *
  * Everything is drawn in a fixed design space (W x H below, y down) and
  * scaled to the canvas. The arm only moves when someone moves it: there is
@@ -19,6 +20,7 @@ const L2 = 250;
 const TOOL = 178; // wrist to the tip of the plug
 const PORT = { x: 140, y: 330 }; // mouth of the USB port
 const PLUG = 30; // how far the plug goes in
+const LEVER = 112; // the light switch, this far below the port
 const HOME = { x: 262, y: 236 };
 
 const C = {
@@ -34,6 +36,20 @@ const C = {
 };
 
 type Point = { x: number; y: number };
+
+/** Everything in the picture apart from the arm's pose. */
+interface Scene {
+  plugged: boolean;
+  port: Point;
+  /** What the box's screen says, instead of whether a drive is plugged in. */
+  screen?: string;
+  /** Race progress, out of five. */
+  pips?: number;
+  /** Light switch: 0 is up (lights on), 1 is down. Left out, there is no switch. */
+  lever?: number;
+  /** How far the room lights are down, 0 to 1. The arm then carries a lamp. */
+  dark: number;
+}
 
 interface Pose {
   /** Angle of the first link, the second link and the gripper, in canvas radians. */
@@ -58,7 +74,7 @@ const elbowAt = (a: number): Point => ({
 });
 
 /** The canvas, its scale and all the drawing. `redraw` is called when the size changes. */
-function armView(canvas: HTMLCanvasElement, redraw: () => void) {
+function armView(canvas: HTMLCanvasElement, redraw: () => void, share = () => 1) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const c = ctx;
@@ -66,14 +82,14 @@ function armView(canvas: HTMLCanvasElement, redraw: () => void) {
   let scale = 1;
   let left = 0;
   let top = 0;
-  let plugged = false;
+  let scene: Scene = { plugged: false, port: PORT, dark: 0 };
 
   function resize() {
     const box = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(box.width * dpr);
     canvas.height = Math.round(box.height * dpr);
-    const s = Math.min(box.width / W, box.height / H);
+    const s = Math.min((box.width * share()) / W, box.height / H);
     scale = s * dpr;
     // Keep the arm on the right and standing on the bottom edge.
     left = (box.width - W * s) * dpr;
@@ -95,8 +111,8 @@ function armView(canvas: HTMLCanvasElement, redraw: () => void) {
     };
   }
 
-  function paint({ a, b, tilt }: Pose, isPlugged: boolean) {
-    plugged = isPlugged;
+  function paint({ a, b, tilt }: Pose, next: Scene) {
+    scene = next;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(scale, 0, 0, scale, left, top);
@@ -113,6 +129,29 @@ function armView(canvas: HTMLCanvasElement, redraw: () => void) {
     drawJoint(elbow, 35, b, 6);
     drawGripper(wrist, tilt);
     drawJoint(wrist, 21, tilt, 5);
+    if (scene.dark > 0.01) {
+      lamp({ x: wrist.x - Math.cos(tilt) * TOOL, y: wrist.y - Math.sin(tilt) * TOOL });
+      drawSignals();
+    }
+  }
+
+  /** Lights down: shade the drawing away from the gripper, then put its glow behind. */
+  function lamp({ x, y }: Point) {
+    const all: [number, number, number, number] = [-left / scale, -top / scale, canvas.width / scale, canvas.height / scale];
+    const shade = c.createRadialGradient(x, y, 90, x, y, 560);
+    shade.addColorStop(0, 'rgba(26,8,2,0)');
+    shade.addColorStop(1, `rgba(26,8,2,${0.8 * scene.dark})`);
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = shade;
+    c.fillRect(...all);
+    const glow = c.createRadialGradient(x, y, 0, x, y, 430);
+    glow.addColorStop(0, `rgba(255,118,56,${scene.dark})`);
+    glow.addColorStop(0.35, `rgba(226,74,20,${0.75 * scene.dark})`);
+    glow.addColorStop(1, 'rgba(180,50,10,0)');
+    c.globalCompositeOperation = 'destination-over';
+    c.fillStyle = glow;
+    c.fillRect(...all);
+    c.globalCompositeOperation = 'source-over';
   }
 
   function shape(points: [number, number][], fill: string | CanvasPattern, stroke = C.graphite, w = 2.5) {
@@ -172,55 +211,94 @@ function armView(canvas: HTMLCanvasElement, redraw: () => void) {
     shape([[658, 566], [664, 500], [748, 500], [754, 566]], C.mid);
   }
 
-  function drawBox() {
-    // Stand.
-    shape([[74, 470], [92, 470], [92, 662], [74, 662]], C.dark);
-    rect(38, 652, 92, 12, 2, C.dark);
-    // Aluminium box with a cut-away port in its right side.
-    const g = c.createLinearGradient(0, 214, 0, 474);
-    g.addColorStop(0, '#edf0f2');
-    g.addColorStop(1, '#c3cad0');
-    c.beginPath();
-    c.roundRect(24, 214, 116, 260, 7);
-    c.fillStyle = g;
-    c.fill();
-    c.strokeStyle = C.graphite;
-    c.lineWidth = 2.5;
-    c.stroke();
-    for (const [x, y] of [[36, 226], [128, 226], [36, 462], [128, 462]]) {
-      disc(x, y, 4.5, C.aluDark, C.graphite, 1.5);
-      c.beginPath();
-      c.moveTo(x - 2.5, y);
-      c.lineTo(x + 2.5, y);
-      c.stroke();
-    }
-    // Status window.
-    rect(40, 246, 84, 44, 3, C.graphite);
-    c.fillStyle = plugged ? C.led : '#8d979f';
-    c.font = '650 17px "Archivo Variable", sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(plugged ? 'Found it' : 'No drive', 82, 269);
-    // Port.
-    c.fillStyle = C.graphite;
-    c.fillRect(PORT.x - PLUG - 6, PORT.y - 13, PLUG + 7, 26);
-    c.fillStyle = C.blue;
-    c.fillRect(PORT.x - PLUG - 2, PORT.y - 3, PLUG - 4, 6);
-    // Light, and a switch that does nothing, as on every test panel.
-    if (plugged) {
-      const glow = c.createRadialGradient(56, PORT.y, 4, 56, PORT.y, 30);
-      glow.addColorStop(0, 'rgba(125,255,155,.75)');
-      glow.addColorStop(1, 'rgba(125,255,155,0)');
-      c.fillStyle = glow;
-      c.fillRect(26, PORT.y - 30, 60, 60);
-    }
-    disc(56, PORT.y, 9, plugged ? C.led : '#5a636b');
-    disc(82, 410, 20, C.aluDark);
+  /** The box is drawn around the default port, then moved to where the port is. */
+  function atPort(draw: () => void) {
     c.save();
-    c.translate(82, 410);
-    c.rotate(plugged ? 0.6 : -0.6);
-    rect(-6, -30, 12, 34, 6, C.dark);
+    c.translate(scene.port.x - PORT.x, scene.port.y - PORT.y);
+    draw();
     c.restore();
+  }
+
+  function drawBox() {
+    const foot = 662 - (scene.port.y - PORT.y);
+    atPort(() => {
+      if (foot > 470) {
+        shape([[74, 470], [92, 470], [92, foot], [74, foot]], C.dark);
+        rect(38, foot - 10, 92, 12, 2, C.dark);
+      }
+      if (scene.lever !== undefined) {
+        // A lever on the side, where the gripper can reach it.
+        const turn = -0.62 + scene.lever * 1.24;
+        c.save();
+        c.translate(140, PORT.y + LEVER);
+        c.rotate(turn);
+        rect(-4, -5.5, 40, 11, 5, C.dark);
+        disc(37, 0, 8.5, C.blue);
+        c.restore();
+      }
+      // Aluminium box with a cut-away port in its right side.
+      const g = c.createLinearGradient(0, 214, 0, 474);
+      g.addColorStop(0, '#edf0f2');
+      g.addColorStop(1, '#c3cad0');
+      c.beginPath();
+      c.roundRect(24, 214, 116, 260, 7);
+      c.fillStyle = g;
+      c.fill();
+      c.strokeStyle = C.graphite;
+      c.lineWidth = 2.5;
+      c.stroke();
+      for (const [x, y] of [[36, 226], [128, 226], [36, 462], [128, 462]]) {
+        disc(x, y, 4.5, C.aluDark, C.graphite, 1.5);
+        c.beginPath();
+        c.moveTo(x - 2.5, y);
+        c.lineTo(x + 2.5, y);
+        c.stroke();
+      }
+      rect(40, 246, 84, 44, 3, C.graphite);
+      c.fillStyle = C.graphite;
+      c.fillRect(PORT.x - PLUG - 6, PORT.y - 13, PLUG + 7, 26);
+      c.fillStyle = C.blue;
+      c.fillRect(PORT.x - PLUG - 2, PORT.y - 3, PLUG - 4, 6);
+      if (scene.lever !== undefined) {
+        c.fillStyle = C.graphite;
+        c.font = '650 17px "Archivo Variable", sans-serif';
+        c.textAlign = 'right';
+        c.textBaseline = 'middle';
+        c.fillText('Lights', 126, PORT.y + LEVER);
+      } else {
+        // A switch that does nothing, as on every test panel.
+        disc(82, 410, 20, C.aluDark);
+        c.save();
+        c.translate(82, 410);
+        c.rotate(scene.plugged ? 0.6 : -0.6);
+        rect(-6, -30, 12, 34, 6, C.dark);
+        c.restore();
+      }
+    });
+    drawSignals();
+  }
+
+  /** The parts of the box that light up. */
+  function drawSignals() {
+    const { plugged } = scene;
+    atPort(() => {
+      c.fillStyle = plugged || scene.screen ? C.led : '#8d979f';
+      c.font = '650 17px "Archivo Variable", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(scene.screen ?? (plugged ? 'Found it' : 'No drive'), 82, 269);
+      if (plugged) {
+        const glow = c.createRadialGradient(56, PORT.y, 4, 56, PORT.y, 30);
+        glow.addColorStop(0, 'rgba(125,255,155,.75)');
+        glow.addColorStop(1, 'rgba(125,255,155,0)');
+        c.fillStyle = glow;
+        c.fillRect(26, PORT.y - 30, 60, 60);
+      }
+      disc(56, PORT.y, 9, plugged ? C.led : '#5a636b');
+      if (scene.pips !== undefined) {
+        for (let i = 0; i < 5; i++) disc(46 + i * 18, 376, 6, i < scene.pips ? C.led : '#5a636b', C.graphite, 2);
+      }
+    });
   }
 
   function drawCable(elbow: Point) {
@@ -343,88 +421,213 @@ function armView(canvas: HTMLCanvasElement, redraw: () => void) {
   return { paint, toDesign, start };
 }
 
-export function mountArm(canvas: HTMLCanvasElement, onPlug: (plugged: boolean) => void) {
+interface ArmEvents {
+  plug(plugged: boolean): void;
+  /** The gripper pushed the light switch. */
+  lights(on: boolean): void;
+  race(state: { done: number; seconds: number; finished: boolean }): void;
+}
+
+export function mountArm(canvas: HTMLCanvasElement, events: ArmEvents) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const port: Point = { ...PORT };
   let tip: Point = { ...HOME };
   let want: Point = { ...HOME };
   let queue: Point[] = [];
   let plugged = false;
   let running = false;
   let last = 0;
+  let dark = false;
+  let fade = 0; // follows `dark`
+  /** The box sinking out of sight and coming up somewhere else. */
+  let hop: { t: number; from: Point; to: Point } | null = null;
+  let race: { done: number; start: number } | null = null;
+  let result = '';
 
-  const view = armView(canvas, draw);
+  // On a wide screen the canvas covers the whole hero and the arm keeps to the right.
+  // Beside the headline on a wide screen, so the box never touches the words. Under it on a narrow one.
+  const beside = canvas.parentElement?.querySelector('h1');
+  const view = armView(canvas, draw, () => {
+    if (!beside || canvas.clientWidth <= 960) return 1;
+    const box = canvas.getBoundingClientRect();
+    return Math.min(0.57, (box.right - beside.getBoundingClientRect().right - 12) / box.width);
+  });
   if (!view) return null;
+
+  const seconds = () => (race?.start ? (performance.now() - race.start) / 1000 : 0);
 
   function draw() {
     // The gripper turns to face the port, and is level when it gets there.
-    const dx = tip.x - PORT.x;
-    const dy = tip.y - PORT.y;
+    const dx = tip.x - port.x;
+    const dy = hop ? 0 : tip.y - port.y;
     const tilt = Math.max(-0.42, Math.min(0.42, Math.atan2(dy, dx + 120) * Math.min(1, dx / 160)));
-    view!.paint(solve(tip, tilt), plugged);
+    view!.paint(solve(tip, tilt), {
+      plugged,
+      port,
+      lever: fade,
+      dark: fade,
+      screen: race ? `${seconds().toFixed(1)} s` : result || undefined,
+      pips: race?.done,
+    });
   }
 
   /** Where the tip may go for a wanted position: in reach, and never through the box. */
   function allowed(p: Point): Point {
-    const near = p.x < PORT.x + 100 && Math.abs(p.y - PORT.y) < 58;
-    const inside = tip.x < PORT.x;
-    if (inside && !near) return { x: PORT.x + 14, y: PORT.y }; // back out straight first
+    const at = hop ? { x: hop.to.x, y: Infinity } : port;
+    const near = p.x < at.x + 100 && Math.abs(p.y - at.y) < 58;
+    const inside = tip.x < at.x;
+    if (inside && !near && !hop) return { x: at.x + 14, y: at.y }; // back out straight first
     if (near) {
-      const lined = Math.abs(tip.y - PORT.y) < 2.5;
-      if (p.x < PORT.x + 62) return { x: lined ? PORT.x - PLUG : PORT.x + 24, y: PORT.y };
-      return { x: Math.max(p.x, PORT.x + 10), y: PORT.y };
+      const lined = Math.abs(tip.y - at.y) < 2.5;
+      if (p.x < at.x + 62) return { x: lined ? at.x - PLUG : at.x + 24, y: at.y };
+      return { x: Math.max(p.x, at.x + 10), y: at.y };
     }
     const y = Math.min(Math.max(p.y, 40), 540);
     const right = 470 - Math.max(0, y - 380) * 0.9; // keep the wrist clear of the turret
-    return { x: Math.min(Math.max(p.x, PORT.x + 34), right), y };
+    return { x: Math.min(Math.max(p.x, at.x + 34), right), y };
   }
 
   function step(now: number) {
     const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
     last = now;
+    const before = tip.y;
     const goal = allowed(want);
-    const k = still.matches ? 1 : 1 - Math.exp(-dt * 8);
+    const k = still.matches ? 1 : 1 - Math.exp(-dt * (race ? 13 : 8));
     tip = { x: tip.x + (goal.x - tip.x) * k, y: tip.y + (goal.y - tip.y) * k };
-    const left = Math.hypot(goal.x - tip.x, goal.y - tip.y);
-    if (left < 0.4) tip = goal;
+    const off = Math.hypot(goal.x - tip.x, goal.y - tip.y);
+    if (off < 0.4) tip = goal;
 
-    const now_ = tip.x < PORT.x - PLUG + 3;
-    if (now_ !== plugged) {
-      plugged = now_;
-      onPlug(plugged);
+    // Pushing past the switch flips it.
+    const lever = port.y + LEVER;
+    if (!race && !hop && tip.x < port.x + 48) {
+      if (!dark && before < lever && tip.y >= lever) events.lights(false);
+      else if (dark && before > lever && tip.y <= lever) events.lights(true);
+    }
+    const aim = dark ? 1 : 0;
+    fade = still.matches || Math.abs(aim - fade) < 0.02 ? aim : fade + (aim - fade) * (1 - Math.exp(-dt * 14));
+
+    if (hop) {
+      hop.t = still.matches ? 1 : Math.min(1, hop.t + dt / 0.5);
+      const down = hop.t < 0.5;
+      const side = down ? hop.from : hop.to;
+      const depth = Math.sin(hop.t * Math.PI) * (900 - side.y);
+      port.x = side.x;
+      port.y = side.y + depth;
+      if (hop.t === 1) {
+        Object.assign(port, hop.to);
+        hop = null;
+      }
+    }
+
+    const inPort = !hop && tip.x < port.x - PLUG + 3;
+    if (inPort !== plugged) {
+      plugged = inPort;
+      if (race) {
+        if (plugged) score();
+      } else {
+        result = '';
+        events.plug(plugged);
+      }
     }
     draw();
 
     const next = allowed(want);
-    const settled = left < 0.4 && Math.hypot(next.x - tip.x, next.y - tip.y) < 0.4;
+    const settled = off < 0.4 && Math.hypot(next.x - tip.x, next.y - tip.y) < 0.4;
     if (settled && queue.length) want = queue.shift()!;
-    else if (settled) {
+    else if (settled && fade === aim && !hop && !race?.start) {
       running = false;
       return;
     }
     requestAnimationFrame(step);
   }
 
+  function wake() {
+    if (running) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(step);
+  }
   function go(...points: Point[]) {
     want = points[0];
     queue = points.slice(1);
-    if (!running) {
-      running = true;
-      last = performance.now();
-      requestAnimationFrame(step);
-    }
+    wake();
   }
 
-  const follow = (e: PointerEvent) => go(view.toDesign(e));
+  /** One more plug in the race. */
+  function score() {
+    if (!race) return;
+    race.done++;
+    const state = { done: race.done, seconds: seconds(), finished: race.done === 5 };
+    if (state.finished) {
+      result = `${state.seconds.toFixed(1)} s`;
+      race = null;
+      hop = { t: 0, from: { ...port }, to: { ...PORT } };
+    } else {
+      // Far enough from the last one to be a real move.
+      let y = 0;
+      do y = 180 + Math.random() * 230;
+      while (Math.abs(y - port.y) < 90);
+      hop = { t: 0, from: { ...port }, to: { x: 125 + Math.random() * 90, y } };
+    }
+    plugged = false;
+    events.race(state);
+  }
+
+  /** The race clock starts with the first move someone makes. */
+  const begin = () => {
+    if (race && !race.start) race.start = performance.now();
+  };
+  function follow(e: PointerEvent) {
+    const p = view!.toDesign(e);
+    // Left of the box or above the picture, the pointer is on its way somewhere else.
+    // Over the box it still counts if it is aimed at the port, so a quick push goes in.
+    const aimed = p.x > port.x - 125 && (race || Math.abs(p.y - port.y) < 58);
+    if ((p.x < port.x - 20 && !aimed) || p.y < -30) return;
+    begin();
+    go(p);
+  }
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse' || e.buttons) follow(e);
   });
   canvas.addEventListener('pointerdown', follow);
+  canvas.addEventListener('keydown', (e) => {
+    const by = { ArrowLeft: [-26, 0], ArrowRight: [26, 0], ArrowUp: [0, -26], ArrowDown: [0, 26] }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    begin();
+    const from = allowed(want);
+    // Out of the port sideways, so one press is enough to pull the stick out.
+    if (plugged && by[0] > 0) go({ x: port.x + 110, y: port.y });
+    else go({ x: from.x + by[0], y: from.y + by[1] });
+  });
 
   view.start();
   return {
     /** Runs the whole move, for the button. */
-    plugIn: () => go({ x: PORT.x + 120, y: PORT.y - 70 }, { x: PORT.x + 80, y: PORT.y }, { x: PORT.x, y: PORT.y }),
-    unplug: () => go({ x: PORT.x + 80, y: PORT.y }, { ...HOME }),
+    plugIn: () =>
+      go({ x: port.x + 120, y: port.y - 70 }, { x: port.x + 80, y: port.y }, { x: port.x, y: port.y }),
+    unplug: () => go({ x: port.x + 80, y: port.y }, { ...HOME }),
+    /** Moves the arm to the switch and pushes it. The switch then reports through `lights`. */
+    flip() {
+      const y = port.y + LEVER;
+      const side = dark ? 1 : -1; // start below to push up, above to push down
+      go({ x: port.x + 90, y: y + side * 52 }, { x: port.x + 34, y: y + side * 52 }, { x: port.x + 34, y: y - side * 52 }, { x: port.x + 110, y: y - side * 60 }, { ...HOME });
+    },
+    /** Shows the room light or dark, however it was changed. */
+    setDark(on: boolean) {
+      dark = on;
+      wake();
+    },
+    startRace() {
+      result = '';
+      race = { done: 0, start: 0 };
+      go({ ...HOME });
+    },
+    stopRace() {
+      race = null;
+      hop = { t: 0, from: { ...port }, to: { ...PORT } };
+      go({ ...HOME });
+    },
   };
 }
 
@@ -432,7 +635,7 @@ export function mountArm(canvas: HTMLCanvasElement, onPlug: (plugged: boolean) =
 export function jointArm(canvas: HTMLCanvasElement) {
   let pose: Pose = { a: 0, b: 0, tilt: 0 };
   let plugged = false;
-  const view = armView(canvas, () => view?.paint(pose, plugged));
+  const view = armView(canvas, () => view?.paint(pose, { plugged, port: PORT, dark: 0 }));
   if (!view) return null;
   view.start();
   const deg = (r: number) => (r * 180) / Math.PI;
@@ -462,7 +665,7 @@ export function jointArm(canvas: HTMLCanvasElement) {
       if (hit) return { hit, plugged, up, tilt: off, away: 0 };
       plugged = lined && tip.x < PORT.x + 10;
       pose = plugged ? solve({ x: PORT.x - PLUG, y: PORT.y }, 0) : { a, b, tilt };
-      view!.paint(pose, plugged);
+      view!.paint(pose, { plugged, port: PORT, dark: 0 });
       return { hit, plugged, up, tilt: off, away: tip.x - PORT.x };
     },
     /** Slider angles that put a level plug at `x`, on the line of the port. */

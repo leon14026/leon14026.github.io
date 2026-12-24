@@ -2,7 +2,9 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
-import Picture from '../components/Picture.astro';
+import Flip from '../components/Flip.astro';
+import Mould from '../components/demos/Mould.astro';
+import PartsBin from '../components/PartsBin.astro';
 import RunHere from '../components/RunHere.astro';
 import { work, teams, leadership } from '../data/resume';
 import { formatWhen, getProjects, type Project } from '../lib/projects';
@@ -11,6 +13,21 @@ import packing from '../content/projects/images/forged-carbon/packing.jpg';
 import clamping from '../content/projects/images/forged-carbon/clamping.jpg';
 import result from '../content/projects/images/forged-carbon/result.jpg';
 import fourthAxis from '../content/projects/images/cnc-router/fourth-axis.jpg';
+import router from '../content/projects/images/cnc-router/assembly.jpg';
+import gantry from '../content/projects/images/cnc-router/gantry-drawing.jpg';
+import frame from '../content/projects/images/cnc-router/frame-displacement.jpg';
+import gripper from '../content/projects/images/rover-arm/gripper.jpg';
+import finger from '../content/projects/images/rover-arm/usb-finger-cad.jpg';
+import armCad from '../content/projects/images/rover-arm/arm-cad.jpg';
+import carbonPart from '../content/projects/images/forged-carbon/arm-part.jpg';
+import handCad from '../content/projects/images/hand-exoskeleton/hand-cad.jpg';
+import ring from '../content/projects/images/hand-exoskeleton/compliant-ring.jpg';
+import armband from '../content/projects/images/hand-exoskeleton/armband.jpg';
+import backpack from '../content/projects/images/hand-exoskeleton/backpack.jpg';
+import sleeve from '../content/projects/images/knee-sleeve/prototype.jpg';
+import sleeveCad from '../content/projects/images/knee-sleeve/cad.jpg';
+import sketch from '../content/projects/images/knee-sleeve/sketch.jpg';
+import stress from '../content/projects/images/knee-sleeve/ansys-stress.jpg';
 import swivelArm from '../content/projects/images/partscript-cad/swivel-arm.jpg';
 
 const base = import.meta.env.BASE_URL;
@@ -29,33 +46,56 @@ const selected = [
     name: 'A rover arm that can plug in a USB stick',
     line: 'New gripper fingers and stronger, faster-to-make parts for UofT’s Mars rover team, checked with strain gauges.',
     ratio: '1 / 1',
+    pics: [
+      { src: gripper, label: 'The gripper' },
+      { src: finger, label: 'The finger, in CAD', fit: true },
+      { src: armCad, label: 'The whole arm', fit: true },
+      { src: carbonPart, label: 'A forged carbon part' },
+    ],
   },
   {
     p: get('hand-exoskeleton'),
     name: 'A hand exoskeleton for stroke recovery',
     line: 'Muscle signals from the forearm drive cables that close each finger. I modelled and printed the finger rings.',
     ratio: '4 / 3',
+    pics: [
+      { src: handCad, label: 'The hand, in CAD', fit: true },
+      { src: armband, label: 'Muscle sensor' },
+      { src: ring, label: 'A printed ring' },
+      { src: backpack, label: 'Motor pack', fit: true },
+    ],
   },
   {
     p: get('knee-sleeve'),
     name: 'A knee sleeve that measures ACL recovery',
     line: 'Muscle and motion sensors built into a sleeve. Fifth of ten universities at the True North Biomedical Competition.',
     ratio: '4 / 5',
+    pics: [
+      { src: sleeve, label: 'The prototype' },
+      { src: sketch, label: 'First sketch' },
+      { src: sleeveCad, label: 'In CAD', fit: true },
+      { src: stress, label: 'Stress check', fit: true },
+    ],
   },
   {
     p: get('cnc-router'),
     name: 'A 4-axis CNC router for under $5,000',
     line: 'Fully modelled in SOLIDWORKS, from the lead screws to a costed BOM of $4,890.79.',
     ratio: '16 / 11',
-    image: fourthAxis,
+    pics: [
+      { src: fourthAxis, label: 'Tilting the spindle' },
+      { src: router, label: 'The whole machine', fit: true },
+      { src: gantry, label: 'The gantry drawing', fit: true },
+      { src: frame, label: 'The frame under load', fit: true },
+    ],
   },
 ];
 
 const making = [
-  { src: mould, text: 'Model the mould, with a base that splits so the part comes out' },
-  { src: packing, text: 'Pack in chopped fibre and resin' },
-  { src: clamping, text: 'Clamp it for at least two days' },
-  { src: result, text: 'Open the mould' },
+  { src: mould, step: 0, text: 'The mould, open' },
+  { src: packing, step: 2, text: 'Packing in the fibre' },
+  { src: clamping, step: 3, text: 'In the clamps' },
+  { src: result, step: 5, text: 'The part' },
 ];
 
 const software = [
@@ -76,11 +116,12 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
 
   <section class="wrap selected" id="work" aria-labelledby="work-h">
     <h2 id="work-h">Things I’ve helped design and make</h2>
+    <p class="hint">Move across a picture, or tap it, to see more of it.</p>
     <ul>
       {
-        selected.map(({ p, name, line, ratio, image }) => (
+        selected.map(({ p, name, line, ratio, pics }) => (
           <li>
-            <Picture project={p} ratio={ratio} image={image} sizes="(max-width: 46rem) 100vw, 45rem" />
+            <Flip name={p.data.title} pics={pics} ratio={ratio} sizes="(max-width: 46rem) 100vw, 45rem" />
             <h3>
               <a href={href(p.id)}>{name}</a>
             </h3>
@@ -101,19 +142,24 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
       <h2 id="making-h">How a forged carbon part gets made</h2>
       <p>
         Many of the rover arm’s parts are pressed in printed moulds. I modelled moulds, wrote the procedure and
-        worked out how to test what came out. <a href={`${href('forged-carbon')}#try-mould`}>Press one yourself</a>
+        worked out how to test what came out. <a href={href('forged-carbon')}>Read how</a>
       </p>
     </div>
-    <ol>
-      {
-        making.map(({ src, text }) => (
-          <li>
-            <Image src={src} alt="" widths={[300, src.width]} sizes="(max-width: 46rem) 50vw, 20rem" />
-            <p>{text}</p>
-          </li>
-        ))
-      }
-    </ol>
+    <div class="press">
+      <Mould />
+      <ul>
+        {
+          making.map(({ src, step, text }) => (
+            <li>
+              <button type="button" data-step={step} aria-pressed={step === 0 ? 'true' : 'false'}>
+                <Image src={src} alt="" widths={[300, src.width]} sizes="(max-width: 46rem) 50vw, 20rem" />
+                <span>{text}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
   <section class="bench" aria-labelledby="software-h">
@@ -159,8 +205,9 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
   </section>
 
   <section class="wrap index" aria-labelledby="index-h">
-    <h2 id="index-h">Every project</h2>
-    <div class="index-grid">
+    <h2 id="index-h">Every project is in here somewhere</h2>
+    <PartsBin projects={newest} />
+    <div class="index-table">
       <table>
         <thead>
           <tr>
@@ -191,9 +238,6 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
           }
         </tbody>
       </table>
-      <div class="peek" aria-hidden="true">
-        {newest.map((p, i) => <div data-peek={p.id} hidden={i !== 0}><Picture project={p} ratio="4 / 5" sizes="22rem" /></div>)}
-      </div>
     </div>
   </section>
 
@@ -217,7 +261,23 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
 </BaseLayout>
 
 <script>
-  // The project table: click a heading to sort, point at a row to see it.
+  // The photos and the mould drawing follow each other.
+  const press = document.querySelector<HTMLElement>('.press');
+  if (press) {
+    const photos = [...press.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    press.addEventListener('mouldstep', (e) => {
+      const step = (e as CustomEvent<number>).detail;
+      const now = photos.filter((b) => Number(b.dataset.step) <= step).at(-1);
+      photos.forEach((b) => b.setAttribute('aria-pressed', String(b === now)));
+    });
+    photos.forEach((b) =>
+      b.addEventListener('click', () =>
+        press.querySelector('.demo')?.dispatchEvent(new CustomEvent('gostep', { detail: Number(b.dataset.step) })),
+      ),
+    );
+  }
+
+  // The project table: click a heading to sort.
   const table = document.querySelector<HTMLTableElement>('.index table');
   const body = table?.tBodies[0];
   if (table && body) {
@@ -237,14 +297,18 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
           .forEach((row) => body.append(row));
       });
     });
-    const peeks = [...document.querySelectorAll<HTMLElement>('[data-peek]')];
-    const show = (e: Event) => {
+    // Resting on a row makes its part jump in the bin above.
+    let row: string | undefined;
+    let timer = 0;
+    const find = (e: Event) => {
       const id = (e.target as Element).closest<HTMLElement>('tr')?.dataset.id;
-      const next = peeks.find((p) => p.dataset.peek === id);
-      if (next?.querySelector('img')) peeks.forEach((p) => (p.hidden = p !== next));
+      if (!id || id === row) return;
+      row = id;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => document.dispatchEvent(new CustomEvent('findpart', { detail: id })), 180);
     };
-    body.addEventListener('pointerover', show);
-    body.addEventListener('focusin', show);
+    body.addEventListener('pointerover', (e) => e.pointerType === 'mouse' && find(e));
+    body.addEventListener('focusin', find);
   }
 </script>
 
@@ -299,28 +363,59 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
   .making-head p {
     max-width: 36rem;
   }
-  .making ol {
+  .press {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0;
-    margin: 2rem 0 0;
+    grid-template-columns: 7fr 5fr;
+    gap: 1.5rem;
+    align-items: stretch;
+    margin-top: 2rem;
+  }
+  .press :global(.demo) {
+    margin: 0;
+  }
+  .press ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin: 0;
     padding: 0;
     list-style: none;
-    counter-reset: step;
   }
-  .making img {
+  .press button[data-step] {
+    display: grid;
+    grid-template-rows: 1fr auto;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    height: 100%;
+    padding: 0;
+    border: 2px solid var(--line);
+    background: var(--ground);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .press button[data-step] :global(img) {
+    width: 100%;
+    height: 100%;
+    min-height: 9rem;
     object-fit: cover;
   }
-  .making li p {
-    counter-increment: step;
-    padding: 0.8rem 1.5rem 0 0;
-    line-height: 1.4;
+  .press button[data-step] span {
+    padding: 0.55rem 0.8rem;
+    line-height: 1.3;
   }
-  .making li p::before {
-    content: counter(step) '. ';
-    font-weight: 700;
+  .press button[data-step]:hover {
+    border-color: var(--ink);
+  }
+  .press button[data-step][aria-pressed='true'] {
+    border-color: var(--mould);
+    background: var(--mould);
+    color: var(--on-mould);
+  }
+  .hint {
+    margin-top: 0.6rem;
+    color: var(--steel);
   }
 
   .bench {
@@ -372,12 +467,11 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
     font-size: 0.95rem;
   }
 
-  .index-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 9fr) minmax(0, 3fr);
-    gap: 2.5rem;
-    align-items: start;
+  .index :global(.bin) {
     margin-top: 2rem;
+  }
+  .index-table {
+    margin-top: 2.5rem;
   }
   .index table {
     width: 100%;
@@ -418,10 +512,6 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
   }
   .index tbody tr:hover {
     background: var(--plate);
-  }
-  .peek {
-    position: sticky;
-    top: 1.5rem;
   }
   .try {
     font-weight: 600;
@@ -470,11 +560,8 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
   }
 
   @media (max-width: 60rem) {
-    .index-grid {
+    .press {
       grid-template-columns: 1fr;
-    }
-    .peek {
-      display: none;
     }
     .lead-tool {
       grid-template-columns: 1fr;
@@ -494,9 +581,8 @@ const experience = [...work, ...teams, ...leadership.slice(0, 1)];
     .tools {
       grid-template-columns: 1fr;
     }
-    .making ol {
-      grid-template-columns: 1fr 1fr;
-      row-gap: 1.75rem;
+    .press ul {
+      gap: 0.75rem;
     }
     .index thead {
       position: absolute;
