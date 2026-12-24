@@ -46,7 +46,7 @@ export default defineConfig({
 ## 3. Site structure
 
 ```
-/                     Home: interactive rover arm, selected work, software, every project, work and teams
+/                     Home: interactive rover arm, selected work, parts bin, software, every project, work and teams
 /projects             All projects, filterable by category
 /projects/<slug>      One case study per project
 /about                Bio, skills, awards, certifications
@@ -179,6 +179,7 @@ One or two honest lessons.
 - [x] About page: bio, skills, awards, certifications
 - [x] Add the resume PDF to `public/` (no phone number, because the repo is public)
 - [x] Interactive demos on 13 case studies, picture zoom, project search, and live tools inside the page
+- [x] Playful home page: light switch and race for the arm, pictures that flip, a mould to press, a bin of project parts
 - [ ] 3D model viewers, once there are STEP or GLB exports to show
 - [ ] Clear the `TODO(Leon)` notes in the case studies as the documents arrive
 - [ ] Give Quantum-FEA a case study when it has results (one line on /projects/ for now)

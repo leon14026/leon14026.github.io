@@ -2,7 +2,7 @@
 const base = import.meta.env.BASE_URL;
 ---
 
-<section class="hero">
+<section class="hero" id="hero">
   <div class="wrap words">
     <h1>I design rover arms, rehab devices and my own CAD tools.</h1>
     <p class="lead">
@@ -11,14 +11,22 @@ const base = import.meta.env.BASE_URL;
     </p>
     <p class="actions">
       <a class="button solid" href="#work">See the work</a>
-      <button class="button" type="button" id="plug" hidden>Plug in the USB</button>
     </p>
-    <p class="status" id="plug-status" role="status"></p>
+    <div class="moves" id="moves" hidden>
+      <p id="moves-label">Or play with the arm. Steer it yourself, or let it</p>
+      <div class="set" role="group" aria-labelledby="moves-label">
+        <button type="button" id="plug">plug in the USB</button>
+        <button type="button" id="lights">turn off the lights</button>
+        <button type="button" id="race">race the clock</button>
+      </div>
+      <p class="status" id="arm-status" role="status"></p>
+    </div>
   </div>
   <canvas
     id="arm"
-    role="img"
-    aria-label="Drawing of a two-link rover arm with forged carbon links. Its gripper holds a USB stick beside a box with a USB port."
+    tabindex="0"
+    role="application"
+    aria-label="Rover arm holding a USB stick, next to a box with a USB port and a light switch. Steer it with the arrow keys."
   ></canvas>
 </section>
 
@@ -30,54 +38,126 @@ const base = import.meta.env.BASE_URL;
 <script>
   import { mountArm } from '../scripts/arm';
 
-  const canvas = document.querySelector<HTMLCanvasElement>('#arm');
-  const button = document.querySelector<HTMLButtonElement>('#plug');
-  const status = document.querySelector<HTMLElement>('#plug-status');
-  const text = document.querySelector<HTMLTemplateElement>('#plugged-text');
-  if (canvas && button && status && text) {
-    const hint = matchMedia('(hover: hover)').matches
-      ? 'Or steer the arm yourself with the mouse.'
-      : 'Or drag the arm yourself.';
-    let plugged = false;
-    const arm = mountArm(canvas, (now) => {
-      plugged = now;
-      button.textContent = now ? 'Unplug it' : 'Plug in the USB';
-      if (now) status.replaceChildren(text.content.cloneNode(true));
-      else status.textContent = hint;
-    });
-    if (arm) {
-      button.hidden = false;
-      status.textContent = hint;
-      button.addEventListener('click', () => (plugged ? arm.unplug() : arm.plugIn()));
+  const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const status = get('arm-status');
+  const plug = get<HTMLButtonElement>('plug');
+  const lights = get<HTMLButtonElement>('lights');
+  const raceButton = get<HTMLButtonElement>('race');
+  const text = get<HTMLTemplateElement>('plugged-text');
+  const KEY = 'arm-race-best';
+  let plugged = false;
+  let racing = false;
+
+  const isDark = () =>
+    (document.documentElement.dataset.theme ??
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  const best = (time?: number) => {
+    try {
+      const old = Number(localStorage.getItem(KEY)) || Infinity;
+      if (time && time < old) localStorage.setItem(KEY, time.toFixed(1));
+      return old;
+    } catch {
+      return Infinity;
     }
+  };
+
+  const arm = mountArm(get<HTMLCanvasElement>('arm'), {
+    plug(now) {
+      plugged = now;
+      plug.textContent = now ? 'pull it out' : 'plug in the USB';
+      if (now) status.replaceChildren(text.content.cloneNode(true));
+      else status.textContent = '';
+    },
+    lights(on) {
+      document.dispatchEvent(new CustomEvent('settheme', { detail: on ? 'light' : 'dark' }));
+      status.textContent = on ? 'Lights on.' : 'Lights off, for the whole site. Good thing the arm has a lamp.';
+    },
+    race({ done, seconds, finished }) {
+      if (!finished) {
+        status.textContent = `${done} of 5.`;
+        return;
+      }
+      const time = Number(seconds.toFixed(1));
+      const old = best(time);
+      status.textContent =
+        time < old
+          ? `Five plugs in ${time.toFixed(1)} seconds${Number.isFinite(old) ? `, beating your ${old.toFixed(1)}` : ''}. That is your time to beat.`
+          : `Five plugs in ${time.toFixed(1)} seconds. Your best is ${old.toFixed(1)}.`;
+      end();
+      raceButton.textContent = 'race again';
+    },
+  });
+
+  function end() {
+    racing = false;
+    raceButton.textContent = 'race the clock';
+    plug.disabled = lights.disabled = false;
+  }
+  function sync() {
+    lights.textContent = isDark() ? 'turn on the lights' : 'turn off the lights';
+    arm?.setDark(isDark());
+  }
+
+  if (arm) {
+    get('moves').hidden = false;
+    sync();
+    document.addEventListener('themechange', sync);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', sync);
+    plug.addEventListener('click', () => (plugged ? arm.unplug() : arm.plugIn()));
+    lights.addEventListener('click', () => arm.flip());
+    raceButton.addEventListener('click', () => {
+      if (racing) {
+        arm.stopRace();
+        end();
+        status.textContent = '';
+        return;
+      }
+      racing = true;
+      raceButton.textContent = 'stop the race';
+      plug.disabled = lights.disabled = true;
+      status.textContent = 'Plug it in five times. The port moves after each one, and the clock starts when the arm does.';
+      arm.startRace();
+      get('arm').focus({ preventScroll: true });
+    });
   }
 </script>
 
 <style>
   .hero {
     position: relative;
-    background: var(--mould);
-    color: var(--on-mould);
-    --ink: var(--on-mould);
-    --ground: var(--mould);
+    background: var(--band);
+    color: var(--on-band);
+    --ink: var(--on-band);
+    --ground: var(--band);
     overflow: hidden;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  canvas:focus-visible {
+    outline-offset: -6px;
   }
   .words {
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: min(43rem, 82vh);
-    padding-block: clamp(2rem, 5vw, 4rem) clamp(3rem, 7vw, 6rem);
+    min-height: min(45rem, 86vh);
+    padding-block: clamp(2rem, 4vw, 3.5rem) clamp(2.5rem, 5vw, 4.5rem);
     pointer-events: none;
   }
   .words > * {
     max-width: 44%;
   }
-  .words > .lead {
-    max-width: min(40%, 33rem);
-  }
-  .words > .status {
+  .words > .lead,
+  .words > .moves {
     max-width: min(40%, 33rem);
   }
   .words :global(a),
@@ -91,58 +171,70 @@ const base = import.meta.env.BASE_URL;
     text-wrap: wrap;
   }
   .lead {
-    margin-top: 1.6rem;
+    margin-top: 1.5rem;
     font-size: clamp(1.1rem, 1.5vw, 1.3rem);
     font-weight: 500;
     line-height: 1.45;
   }
   .actions {
+    margin-top: 1.75rem;
+  }
+  .moves {
+    margin-top: 1.75rem;
+    font-weight: 500;
+  }
+  .set {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 2rem;
+    gap: 0.2rem 1.25rem;
+    margin-top: 0.15rem;
+  }
+  .set button {
+    padding: 0.35rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+  .set button:hover:not(:disabled) {
+    text-decoration-thickness: 4px;
+  }
+  .set button:disabled {
+    opacity: 0.45;
+    text-decoration: none;
+    cursor: default;
   }
   .status {
     min-height: 3.2em;
-    margin-top: 1rem;
-    font-weight: 500;
+    margin-top: 0.6rem;
+    line-height: 1.45;
   }
   .hero :global(.status a) {
     color: inherit;
   }
   .hero :global(:focus-visible) {
-    outline-color: var(--on-mould);
+    outline-color: var(--on-band);
   }
-  canvas {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 57%;
-    height: 100%;
-    max-width: none;
-    touch-action: pan-y;
-    cursor: crosshair;
+  @media (prefers-reduced-motion: no-preference) {
+    .hero {
+      transition: background-color 0.3s;
+    }
   }
   @media (max-width: 60rem) {
     .words {
       min-height: 0;
-      padding-bottom: 0;
+      /* Room for the arm, which stands on the bottom edge. */
+      padding-bottom: calc(100vw * 0.69 - 3rem);
     }
     .words > *,
     .words > .lead,
-    .words > .status {
+    .words > .moves {
       max-width: 36rem;
-    }
-    canvas {
-      position: static;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 9 / 6.9;
-      max-height: 34rem;
-      margin-top: -3.5rem;
-    }
-    .status {
-      min-height: 3.4em;
     }
   }
 </style>

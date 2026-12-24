@@ -1,0 +1,133 @@
+---
+/** A bin of loose parts, one for each project. The table after it has the same links. */
+import type { Project } from '../lib/projects';
+interface Props {
+  projects: Project[];
+}
+const { projects } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const cards = projects.map((p) => ({
+  id: p.id,
+  title: p.data.title,
+  summary: p.data.summary,
+  href: `${base}projects/${p.id}/`,
+  demo: p.data.try && { href: `${base}projects/${p.id}/#try-${p.data.try.id}`, label: p.data.try.label },
+}));
+---
+
+<div class="bin" data-bin data-cards={JSON.stringify(cards)}>
+  <canvas
+    role="img"
+    aria-label="A bin of loose parts, one for each project. The table below lists the same projects."
+  ></canvas>
+  <div class="tag">
+    <div class="about" aria-live="polite">
+      <p class="name" data-name>Pick up a part</p>
+      <p data-text>Each one belongs to a project. Throw them around, or tap one to see which.</p>
+      <p class="links" data-links></p>
+    </div>
+    <button type="button" class="button" data-shake>Shake the bin</button>
+  </div>
+</div>
+
+<style>
+  .bin {
+    border: 2px solid var(--ink);
+    border-top: 0;
+  }
+  canvas {
+    width: 100%;
+    height: clamp(18rem, 33vw, 25rem);
+    background: linear-gradient(transparent, var(--plate) 45%);
+    color: var(--ink);
+    touch-action: pan-y;
+  }
+  .tag {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    min-height: 8.4rem;
+    padding: 1rem 1.25rem;
+    border-top: 2px solid var(--ink);
+  }
+  .about {
+    flex: 1 1 20rem;
+    max-width: 44rem;
+    line-height: 1.45;
+  }
+  .name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-stretch: 104%;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.25rem;
+    margin-top: 0.3rem;
+    font-weight: 600;
+  }
+  .links:empty {
+    display: none;
+  }
+  @media (max-width: 46rem) {
+    canvas {
+      height: 24rem;
+    }
+    .tag {
+      align-items: start;
+      min-height: 12.5rem;
+    }
+  }
+</style>
+
+<script>
+  interface Card {
+    id: string;
+    title: string;
+    summary: string;
+    href: string;
+    demo?: { href: string; label: string };
+  }
+  const root = document.querySelector<HTMLElement>('[data-bin]');
+  if (root) {
+    const cards: Card[] = JSON.parse(root.dataset.cards!);
+    const canvas = root.querySelector('canvas')!;
+    const name = root.querySelector('[data-name]')!;
+    const text = root.querySelector('[data-text]')!;
+    const links = root.querySelector('[data-links]')!;
+    const link = (href: string, label: string) => {
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = label;
+      return a;
+    };
+    function show(id: string | null) {
+      const card = cards.find((k) => k.id === id);
+      if (!card) return;
+      name.textContent = card.title;
+      text.textContent = card.summary;
+      links.replaceChildren(link(card.href, 'Open the project'));
+      if (card.demo) links.append(link(card.demo.href, card.demo.label));
+    }
+    // The physics loads and the parts drop in only when the bin comes into view.
+    new IntersectionObserver(
+      async ([entry], watch) => {
+        if (!entry.isIntersecting) return;
+        watch.disconnect();
+        const { openBin } = await import('../scripts/bin');
+        const bin = openBin(canvas, cards.map((k) => k.id), show);
+        if (!bin) return;
+        await document.fonts?.ready;
+        bin.pour();
+        root.querySelector('[data-shake]')!.addEventListener('click', () => bin.shake());
+        document.addEventListener('themechange', () => bin.redraw());
+        // The table's rows find their part in the bin.
+        document.addEventListener('findpart', (e) => bin.pick((e as CustomEvent<string>).detail));
+      },
+      { rootMargin: '0px 0px -25% 0px' },
+    ).observe(canvas);
+  }
+</script>

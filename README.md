@@ -21,7 +21,9 @@ npm run preview  # serve the built site
 - `src/data/resume.ts`: work, teams, awards, certifications and skills, used by the home, About and Resume pages.
 - `src/content/projects/`: one MDX file per project, with its pictures in `images/<slug>/`.
 - `src/components/demos/`: the interactive demos, one file each, in a shared frame (`Demo.astro`). `src/scripts/demo.ts` has their helpers.
-- `src/scripts/arm.ts`: the interactive rover arm on the home page, drawn on a canvas.
+- `src/components/Hero.astro` and `src/scripts/arm.ts`: the rover arm on the home page, its light switch and the race, drawn on a canvas. The rover case study uses the same drawing.
+- `src/components/PartsBin.astro` and `src/scripts/bin.ts`: the bin of loose parts, one for each project. It uses matter-js and only loads when someone scrolls to it.
+- `src/components/Flip.astro`: a project picture that changes as the mouse moves across it.
 - `src/pages/index.astro`: the home page. The selected projects are picked by hand at the top of the file.
 - `src/styles/global.css`: colours (light and dark) and shared styles.
 - `public/og.jpg`: the picture shown when the site is shared.
@@ -37,6 +39,16 @@ npm run resume:pdf   # builds the site and writes public/resume.pdf with Chrome
 ## Adding a project
 
 Add `src/content/projects/<slug>.mdx`. The fields are checked by the schema in `src/content.config.ts`, and the build stops with a clear message if one is missing. In the text, `<Figure name="<slug>/<picture>" alt="..." caption="..." />` adds a captioned picture and `<Figures>` puts several side by side. Notes written as `{/* TODO(Leon): ... */}` are never published.
+
+## The home page
+
+The home page is allowed to be playful, and the case studies are not. Its parts talk to each other with custom events:
+
+- `settheme` (`'light'` or `'dark'`), on `document`, sets the theme for the whole site. The arm's light switch sends it, and `themechange` follows once it is done.
+- `findpart`, on `document`, makes a project's part jump in the bin. The table of projects sends it.
+- `mouldstep` and `gostep`, on the mould demo itself, keep the mould drawing and its photos on the same step.
+
+A new project needs a part in `KINDS` in `src/scripts/bin.ts`, or it is left out of the bin. The best race time stays in the visitor's own browser.
 
 ## Demos
 
